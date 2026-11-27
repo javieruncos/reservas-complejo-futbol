@@ -2,32 +2,54 @@ import connectDB from '@/lib/db';
 import { Booking, IBooking } from '@/models/Booking';
 import { BookingInput } from '@/schemas/booking.schema';
 
-export async function getBookingsByDate(date: string): Promise<IBooking[]> {
+export async function getBookingsByDate(date: string, demoSessionId?: string): Promise<IBooking[]> {
   await connectDB();
-  return Booking.find({ date })
+  const filter: any = { date }
+
+  if (demoSessionId) {
+    // Si es preview: muestra los turnos de semilla (ejemplos) + los creados por esta sesión
+    filter.$or = [
+      { isDemoSeed: true },
+      { demoSessionId }
+    ];
+  } else {
+    // Si es admin/staff real: solo ve los turnos reales del complejo (excluye demos)
+    filter.demoSessionId = { $exists: false };
+    filter.isDemoSeed = { $ne: true };
+  }
+
+  return Booking.find(filter)
     .populate('court', 'name type pricePerHour')
     .sort({ startTime: 1 })
     .lean();
 }
 
-export async function createBooking(data: BookingInput): Promise<IBooking> {
+export async function createBooking(data: BookingInput, demoSessionId?: string): Promise<IBooking> {
   await connectDB();
 
-  // Validación de solapamiento: verifica si ya existe un turno activo en ese rango horario
-  const existingBooking = await Booking.findOne({
+  // Validación de solapamiento aislada por contexto (demo vs real)
+  const queryFilter: any = {
     court: data.courtId,
     date: data.date,
     status: { $ne: 'cancelled' },
     $or: [
       { startTime: { $lt: data.endTime }, endTime: { $gt: data.startTime } }
     ]
-  });
+  };
+
+  if (demoSessionId) {
+    queryFilter.demoSessionId = demoSessionId;
+  } else {
+    queryFilter.demoSessionId = { $exists: false };
+  }
+
+  const existingBooking = await Booking.findOne(queryFilter);
 
   if (existingBooking) {
     throw new Error('Ya existe una reserva confirmada o activa en ese horario para esta cancha.');
   }
 
-  const booking = new Booking({
+  const bookingData: any = {
     court: data.courtId,
     date: data.date,
     startTime: data.startTime,
@@ -39,10 +61,19 @@ export async function createBooking(data: BookingInput): Promise<IBooking> {
     paymentStatus: data.paymentStatus ?? 'pending',
     status: data.status ?? 'confirmed',
     notes: data.notes,
-  });
+  };
 
+  // Si la petición viene de una sesión preview, asignamos los campos de prueba y TTL
+  if (demoSessionId) {
+    bookingData.demoSessionId = demoSessionId;
+    bookingData.expiresAt = new Date(Date.now() + 30 * 60 * 1000); // Expira exactamente en 30 minutos
+  }
+
+  const booking = new Booking(bookingData);
   return booking.save();
 }
+
+
 
 export async function updateBookingStatus(
   id: string,

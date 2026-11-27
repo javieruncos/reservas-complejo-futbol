@@ -1,4 +1,5 @@
 import { Schema, model, models, Document, Types } from 'mongoose';
+import { string } from 'zod';
 
 export interface IBooking extends Document {
   court: Types.ObjectId;
@@ -14,6 +15,9 @@ export interface IBooking extends Document {
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
+  demoSessionId?: string;
+  expiresAt?: Date;
+
 }
 
 const BookingSchema = new Schema<IBooking>(
@@ -37,6 +41,8 @@ const BookingSchema = new Schema<IBooking>(
       default: 'confirmed',
     },
     notes: { type: String, trim: true },
+    demoSessionId: {type: String, index:true},
+    expiresAt: {type:Date},
   },
   {
     timestamps: true,
@@ -44,6 +50,6 @@ const BookingSchema = new Schema<IBooking>(
 );
 
 // Índice compuesto para optimizar búsquedas de agenda y evitar solapamientos rápidamente
-BookingSchema.index({ court: 1, date: 1, startTime: 1 });
+BookingSchema.index({ createdAt: 1 }, { expireAfterSeconds: 1800 });
 
 export const Booking = models.Booking || model<IBooking>('Booking', BookingSchema);
