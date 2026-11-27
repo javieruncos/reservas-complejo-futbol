@@ -2,6 +2,7 @@
 
 import { getUsers, createUser, desactivateUser } from '@/services/userService';
 import { userSchema, UserInput } from '@/schemas/user.schema';
+import { getCurrentUser } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 
 type ActionResponse<T> = 
@@ -18,6 +19,11 @@ export async function getUsersAction() {
 }
 
 export async function createUserAction(formData: UserInput): Promise<ActionResponse<any>> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { success: false, error: 'No autorizado. Iniciá sesión nuevamente.' };
+  }
+
   const result = userSchema.safeParse(formData);
 
   if (!result.success) {
@@ -32,7 +38,8 @@ export async function createUserAction(formData: UserInput): Promise<ActionRespo
   }
 
   try {
-    const newUser = await createUser(result.data);
+    // Pasamos el rol del usuario autenticado para que el servicio valide si tiene permisos de admin
+    const newUser = await createUser(result.data, currentUser.role);
     revalidatePath('/admin/users');
     return { success: true, data: JSON.parse(JSON.stringify(newUser)) };
   } catch (error: any) {
@@ -41,8 +48,14 @@ export async function createUserAction(formData: UserInput): Promise<ActionRespo
 }
 
 export async function deactivateUserAction(id: string) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { success: false, error: 'No autorizado. Iniciá sesión nuevamente.' };
+  }
+
   try {
-    const deactivated = await desactivateUser(id);
+    // Pasamos el rol y el ID actual para validar permisos y evitar autorebaja
+    const deactivated = await desactivateUser(id, currentUser.role, currentUser.userId);
     revalidatePath('/admin/users');
     return { success: true, data: JSON.parse(JSON.stringify(deactivated)) };
   } catch (error: any) {

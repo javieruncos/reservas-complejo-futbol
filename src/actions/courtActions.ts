@@ -2,21 +2,33 @@
 
 import { createCourt, getActiveCourts, updateCourt, desactivateCourt } from '@/services/courtService';
 import { courtSchema, CourtInput } from '@/schemas/court.schema';
+import { getCurrentUser } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 
 type ActionResponse<T> = 
   | { success: true; data: T }
   | { success: false; error: string | Record<string, string[]> };
 
+function formatZodErrors(issues: any[]): Record<string, string[]> {
+  return issues.reduce((acc, issue) => {
+    const path = issue.path.join('.') || 'root';
+    if (!acc[path]) acc[path] = [];
+    acc[path].push(issue.message);
+    return acc;
+  }, {} as Record<string, string[]>);
+}
+
 export async function createCourtAction(formData: CourtInput): Promise<ActionResponse<any>> {
   const result = courtSchema.safeParse(formData);
 
   if (!result.success) {
-    return { success: false, error: result.error.flatten().fieldErrors };
+    return { success: false, error: formatZodErrors(result.error.issues) };
   }
 
   try {
-    const newCourt = await createCourt(result.data);
+    const user = await getCurrentUser();
+    const newCourt = await createCourt(result.data, user?.role);
+    
     revalidatePath('/admin/courts');
     return { success: true, data: JSON.parse(JSON.stringify(newCourt)) };
   } catch (error: any) {
@@ -37,11 +49,13 @@ export async function updateCourtAction(id: string, formData: CourtInput): Promi
   const result = courtSchema.safeParse(formData);
 
   if (!result.success) {
-    return { success: false, error: result.error.flatten().fieldErrors };
+    return { success: false, error: formatZodErrors(result.error.issues) };
   }
 
   try {
-    const updated = await updateCourt(result.data, id);
+    const user = await getCurrentUser();
+    const updated = await updateCourt(result.data, id, user?.role);
+    
     revalidatePath('/admin/courts');
     return { success: true, data: JSON.parse(JSON.stringify(updated)) };
   } catch (error: any) {
@@ -51,7 +65,9 @@ export async function updateCourtAction(id: string, formData: CourtInput): Promi
 
 export async function deactivateCourtAction(id: string) {
   try {
-    const deactivated = await desactivateCourt(id);
+    const user = await getCurrentUser();
+    const deactivated = await desactivateCourt(id, user?.role);
+    
     revalidatePath('/admin/courts');
     return { success: true, data: JSON.parse(JSON.stringify(deactivated)) };
   } catch (error: any) {

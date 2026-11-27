@@ -73,72 +73,106 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
   return booking.save();
 }
 
-
-
 export async function updateBookingStatus(
   id: string,
   status: 'confirmed' | 'cancelled' | 'completed',
-  paymentStatus?: 'pending' | 'deposit_paid' | 'fully_paid'
+  paymentStatus?: 'pending' | 'deposit_paid' | 'fully_paid',
+  demoSessionId?: string
 ): Promise<IBooking> {
   await connectDB();
+
+  const filter: any = { _id: id };
+
+  if (demoSessionId) {
+    filter.demoSessionId = demoSessionId;
+  } else {
+    filter.demoSessionId = { $exists: false };
+    filter.isDemoSeed = { $ne: true };
+  }
 
   const updateData: any = { status };
   if (paymentStatus) updateData.paymentStatus = paymentStatus;
 
-  const updatedBooking = await Booking.findByIdAndUpdate(
-    id,
+  const updatedBooking = await Booking.findOneAndUpdate(
+    filter,
     { $set: updateData },
     { new: true, runValidators: true }
   ).populate('court', 'name type pricePerHour');
 
   if (!updatedBooking) {
-    throw new Error('No se encontró la reserva especificada.');
+    throw new Error('No se encontró la reserva o no tenés permisos para modificarla.');
   }
 
   return updatedBooking;
 }
 
-export async function cancelBooking(id: string): Promise<IBooking> {
+export async function cancelBooking(id: string, demoSessionId?: string): Promise<IBooking> {
   await connectDB();
 
-  const cancelledBooking = await Booking.findByIdAndUpdate(
-    id,
+  const filter: any = { _id: id };
+
+  if (demoSessionId) {
+    filter.demoSessionId = demoSessionId;
+  } else {
+    filter.demoSessionId = { $exists: false };
+    filter.isDemoSeed = { $ne: true };
+  }
+
+  const cancelledBooking = await Booking.findOneAndUpdate(
+    filter,
     { $set: { status: 'cancelled' } },
     { new: true }
   ).populate('court', 'name type pricePerHour');
 
   if (!cancelledBooking) {
-    throw new Error('No se encontró la reserva especificada para cancelar.');
+    throw new Error('No se encontró la reserva o no tenés permisos para cancelarla.');
   }
 
   return cancelledBooking;
 }
 
-export async function reactivateBooking(id: string): Promise<IBooking> {
+export async function reactivateBooking(id: string, demoSessionId?: string): Promise<IBooking> {
   await connectDB();
 
-  // Primero validamos que no se haya ocupado ese horario con otro turno nuevo mientras estaba cancelada
-  const bookingToReactivate = await Booking.findById(id);
-  if (!bookingToReactivate) {
-    throw new Error('No se encontró la reserva.');
+  // 1. Armamos el filtro para buscar la reserva asegurando el aislamiento
+  const lookupFilter: any = { _id: id };
+  if (demoSessionId) {
+    lookupFilter.demoSessionId = demoSessionId;
+  } else {
+    lookupFilter.demoSessionId = { $exists: false };
+    lookupFilter.isDemoSeed = { $ne: true };
   }
 
-  const existingBooking = await Booking.findOne({
+  const bookingToReactivate = await Booking.findOne(lookupFilter);
+  if (!bookingToReactivate) {
+    throw new Error('No se encontró la reserva o no tenés permisos para reactivarla.');
+  }
+
+  // 2. Validamos solapamientos dentro del mismo contexto (demo vs real)
+  const conflictFilter: any = {
     court: bookingToReactivate.court,
     date: bookingToReactivate.date,
-    _id: { $ne: id }, // Excluimos a esta misma reserva
+    _id: { $ne: id },
     status: { $ne: 'cancelled' },
     $or: [
       { startTime: { $lt: bookingToReactivate.endTime }, endTime: { $gt: bookingToReactivate.startTime } }
     ]
-  });
+  };
 
-  if (existingBooking) {
-    throw new Error('Ese horario ya fue ocupado por otra reserva activa.');
+  if (demoSessionId) {
+    conflictFilter.demoSessionId = demoSessionId;
+  } else {
+    conflictFilter.demoSessionId = { $exists: false };
   }
 
-  const reactivated = await Booking.findByIdAndUpdate(
-    id,
+  const existingBooking = await Booking.findOne(conflictFilter);
+
+  if (existingBooking) {
+    throw new Error('Ese horario ya fue ocupado por otra reserva activa en este entorno.');
+  }
+
+  const reactivated = await Booking.findOneAndUpdate(
+    lookupFilter,
     { $set: { status: 'confirmed' } },
     { new: true }
   ).populate('court', 'name type pricePerHour');
