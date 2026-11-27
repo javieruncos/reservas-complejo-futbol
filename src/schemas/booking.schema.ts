@@ -10,7 +10,11 @@ export const bookingSchema = z.object({
   totalPrice: z.number().positive('El precio debe ser mayor a 0'),
   status: z.enum(['confirmed', 'cancelled', 'completed']).default('confirmed'),
   paymentStatus: z.enum(['pending', 'deposit_paid', 'fully_paid']).default('pending'),
+  depositAmount: z.number().min(0, 'La seña no puede ser negativa').default(0),
   notes: z.string().max(200, 'La nota no puede superar los 200 caracteres').optional(),
-});
+}).refine((data) => data.depositAmount <= data.totalPrice, {
+  message: 'La seña no puede ser mayor que el precio total',
+  path: ['depositAmount'],
+});;
 
 export type BookingInput = z.infer<typeof bookingSchema>;

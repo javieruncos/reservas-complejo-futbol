@@ -1,15 +1,16 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import { Schema, model, models, Document, Types } from 'mongoose';
 
 export interface IBooking extends Document {
-  court: mongoose.Types.ObjectId;
+  court: Types.ObjectId;
   date: string;
   startTime: string;
   endTime: string;
   clientName: string;
   clientPhone: string;
   totalPrice: number;
-  status: 'confirmed' | 'cancelled' | 'completed';
+  depositAmount: number;
   paymentStatus: 'pending' | 'deposit_paid' | 'fully_paid';
+  status: 'confirmed' | 'cancelled' | 'completed';
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -18,21 +19,22 @@ export interface IBooking extends Document {
 const BookingSchema = new Schema<IBooking>(
   {
     court: { type: Schema.Types.ObjectId, ref: 'Court', required: true },
-    date: { type: String, required: true, index: true },
+    date: { type: String, required: true },
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
     clientName: { type: String, required: true, trim: true },
     clientPhone: { type: String, required: true, trim: true },
-    totalPrice: { type: Number, required: true },
-    status: {
-      type: String,
-      enum: ['confirmed', 'cancelled', 'completed'],
-      default: 'confirmed',
-    },
+    totalPrice: { type: Number, required: true, min: 0 },
+    depositAmount: { type: Number, required: true, default: 0, min: 0 },
     paymentStatus: {
       type: String,
       enum: ['pending', 'deposit_paid', 'fully_paid'],
       default: 'pending',
+    },
+    status: {
+      type: String,
+      enum: ['confirmed', 'cancelled', 'completed'],
+      default: 'confirmed',
     },
     notes: { type: String, trim: true },
   },
@@ -41,8 +43,7 @@ const BookingSchema = new Schema<IBooking>(
   }
 );
 
-// Índice compuesto para evitar duplicar turnos en la misma cancha, fecha y horario de inicio
-BookingSchema.index({ court: 1, date: 1, startTime: 1 }, { unique: true });
+// Índice compuesto para optimizar búsquedas de agenda y evitar solapamientos rápidamente
+BookingSchema.index({ court: 1, date: 1, startTime: 1 });
 
-export const Booking: Model<IBooking> =
-  mongoose.models.Booking || mongoose.model<IBooking>('Booking', BookingSchema);
+export const Booking = models.Booking || model<IBooking>('Booking', BookingSchema);
