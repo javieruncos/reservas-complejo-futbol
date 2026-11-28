@@ -39,7 +39,7 @@ export async function createUser(data: UserInput, userRole?: string): Promise<IU
 
   const savedUser = await user.save();
   const userObj = savedUser.toObject();
-  delete (userObj as any).password;
+  delete (userObj as { password?: string }).password;
   return userObj;
 }
 

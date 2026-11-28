@@ -25,7 +25,7 @@ export function signToken(payload: JWTPayload, expiresIn: string = '8h'): string
 export function verifyToken(token: string): JWTPayload | null {
   try {
     return jwt.verify(token, JWT_SECRET as string) as JWTPayload;
-  } catch (error) {
+  } catch {
     return null;
   }
 }

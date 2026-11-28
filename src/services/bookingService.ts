@@ -2,9 +2,37 @@ import connectDB from '@/lib/db';
 import { Booking, IBooking } from '@/models/Booking';
 import { BookingInput } from '@/schemas/booking.schema';
 
+type BookingFilter = {
+  date?: string;
+  court?: string | IBooking['court'];
+  _id?: string | { $ne: string };
+  status?: IBooking['status'] | { $ne: IBooking['status'] };
+  demoSessionId?: string | { $exists: boolean };
+  isDemoSeed?: boolean | { $ne: boolean };
+  startTime?: string | { $lt: string } | { $gt: string };
+  endTime?: string | { $lt: string } | { $gt: string };
+  $or?: BookingFilter[];
+};
+
+type BookingDocInput = {
+  court: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  clientName: string;
+  clientPhone: string;
+  totalPrice: number;
+  depositAmount: number;
+  paymentStatus: IBooking['paymentStatus'];
+  status: IBooking['status'];
+  notes?: string;
+  demoSessionId?: string;
+  expiresAt?: Date;
+};
+
 export async function getBookingsByDate(date: string, demoSessionId?: string): Promise<IBooking[]> {
   await connectDB();
-  const filter: any = { date }
+  const filter: BookingFilter = { date };
 
   if (demoSessionId) {
     // Si es preview: muestra los turnos de semilla (ejemplos) + los creados por esta sesión
@@ -28,7 +56,7 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
   await connectDB();
 
   // Validación de solapamiento aislada por contexto (demo vs real)
-  const queryFilter: any = {
+  const queryFilter: BookingFilter = {
     court: data.courtId,
     date: data.date,
     status: { $ne: 'cancelled' },
@@ -50,7 +78,7 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
     throw new Error('Ya existe una reserva confirmada o activa en ese horario para esta cancha.');
   }
 
-  const bookingData: any = {
+  const bookingData: BookingDocInput = {
     court: data.courtId,
     date: data.date,
     startTime: data.startTime,
@@ -82,7 +110,7 @@ export async function updateBookingStatus(
 ): Promise<IBooking> {
   await connectDB();
 
-  const filter: any = { _id: id };
+  const filter: BookingFilter = { _id: id };
 
   if (demoSessionId) {
     filter.demoSessionId = demoSessionId;
@@ -91,7 +119,10 @@ export async function updateBookingStatus(
     filter.isDemoSeed = { $ne: true };
   }
 
-  const updateData: any = { status };
+  const updateData: {
+    status: IBooking['status'];
+    paymentStatus?: IBooking['paymentStatus'];
+  } = { status };
   if (paymentStatus) updateData.paymentStatus = paymentStatus;
 
   const updatedBooking = await Booking.findOneAndUpdate(
@@ -110,7 +141,7 @@ export async function updateBookingStatus(
 export async function cancelBooking(id: string, demoSessionId?: string): Promise<IBooking> {
   await connectDB();
 
-  const filter: any = { _id: id };
+  const filter: BookingFilter = { _id: id };
 
   if (demoSessionId) {
     filter.demoSessionId = demoSessionId;
@@ -136,7 +167,7 @@ export async function reactivateBooking(id: string, demoSessionId?: string): Pro
   await connectDB();
 
   // 1. Armamos el filtro para buscar la reserva asegurando el aislamiento
-  const lookupFilter: any = { _id: id };
+  const lookupFilter: BookingFilter = { _id: id };
   if (demoSessionId) {
     lookupFilter.demoSessionId = demoSessionId;
   } else {
@@ -150,7 +181,7 @@ export async function reactivateBooking(id: string, demoSessionId?: string): Pro
   }
 
   // 2. Validamos solapamientos dentro del mismo contexto (demo vs real)
-  const conflictFilter: any = {
+  const conflictFilter: BookingFilter = {
     court: bookingToReactivate.court,
     date: bookingToReactivate.date,
     _id: { $ne: id },
@@ -179,5 +210,9 @@ export async function reactivateBooking(id: string, demoSessionId?: string): Pro
     { new: true }
   ).populate('court', 'name type pricePerHour');
 
-  return reactivated!;
+  if (!reactivated) {
+    throw new Error('No se pudo reactivar la reserva.');
+  }
+
+  return reactivated;
 }
