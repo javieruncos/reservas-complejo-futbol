@@ -3,22 +3,15 @@
 import { createCourt, getActiveCourts, updateCourt, desactivateCourt } from '@/services/courtService';
 import { courtSchema, CourtInput } from '@/schemas/court.schema';
 import { getCurrentUser } from '@/lib/auth';
+import { formatZodErrors, getErrorMessage, type ActionResponse } from '@/lib/action-utils';
 import { revalidatePath } from 'next/cache';
 
-type ActionResponse<T> = 
-  | { success: true; data: T }
-  | { success: false; error: string | Record<string, string[]> };
+export async function createCourtAction(formData: CourtInput): Promise<ActionResponse<unknown>> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: 'No autorizado' };
+  }
 
-function formatZodErrors(issues: any[]): Record<string, string[]> {
-  return issues.reduce((acc, issue) => {
-    const path = issue.path.join('.') || 'root';
-    if (!acc[path]) acc[path] = [];
-    acc[path].push(issue.message);
-    return acc;
-  }, {} as Record<string, string[]>);
-}
-
-export async function createCourtAction(formData: CourtInput): Promise<ActionResponse<any>> {
   const result = courtSchema.safeParse(formData);
 
   if (!result.success) {
@@ -26,26 +19,29 @@ export async function createCourtAction(formData: CourtInput): Promise<ActionRes
   }
 
   try {
-    const user = await getCurrentUser();
-    const newCourt = await createCourt(result.data, user?.role);
-    
+    const newCourt = await createCourt(result.data, user.role);
     revalidatePath('/admin/courts');
     return { success: true, data: JSON.parse(JSON.stringify(newCourt)) };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Error al crear la cancha.' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al crear la cancha.') };
   }
 }
 
-export async function getCourtsAction() {
+export async function getCourtsAction(): Promise<ActionResponse<unknown>> {
   try {
     const courts = await getActiveCourts();
     return { success: true, data: JSON.parse(JSON.stringify(courts)) };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Error al listar las canchas.' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al listar las canchas.') };
   }
 }
 
-export async function updateCourtAction(id: string, formData: CourtInput): Promise<ActionResponse<any>> {
+export async function updateCourtAction(id: string, formData: CourtInput): Promise<ActionResponse<unknown>> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: 'No autorizado' };
+  }
+
   const result = courtSchema.safeParse(formData);
 
   if (!result.success) {
@@ -53,24 +49,25 @@ export async function updateCourtAction(id: string, formData: CourtInput): Promi
   }
 
   try {
-    const user = await getCurrentUser();
-    const updated = await updateCourt(result.data, id, user?.role);
-    
+    const updated = await updateCourt(result.data, id, user.role);
     revalidatePath('/admin/courts');
     return { success: true, data: JSON.parse(JSON.stringify(updated)) };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Error al actualizar la cancha.' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al actualizar la cancha.') };
   }
 }
 
-export async function deactivateCourtAction(id: string) {
+export async function deactivateCourtAction(id: string): Promise<ActionResponse<unknown>> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: 'No autorizado' };
+  }
+
   try {
-    const user = await getCurrentUser();
-    const deactivated = await desactivateCourt(id, user?.role);
-    
+    const deactivated = await desactivateCourt(id, user.role);
     revalidatePath('/admin/courts');
     return { success: true, data: JSON.parse(JSON.stringify(deactivated)) };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Error al desactivar la cancha.' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al desactivar la cancha.') };
   }
 }

@@ -1,5 +1,4 @@
 import { Schema, model, models, Document, Types } from 'mongoose';
-import { string } from 'zod';
 
 export interface IBooking extends Document {
   court: Types.ObjectId;
@@ -16,8 +15,8 @@ export interface IBooking extends Document {
   createdAt: Date;
   updatedAt: Date;
   demoSessionId?: string;
+  isDemoSeed?: boolean;
   expiresAt?: Date;
-
 }
 
 const BookingSchema = new Schema<IBooking>(
@@ -41,15 +40,16 @@ const BookingSchema = new Schema<IBooking>(
       default: 'confirmed',
     },
     notes: { type: String, trim: true },
-    demoSessionId: {type: String, index:true},
-    expiresAt: {type:Date},
+    demoSessionId: { type: String, index: true },
+    isDemoSeed: { type: Boolean, default: false },
+    expiresAt: { type: Date },
   },
   {
     timestamps: true,
   }
 );
 
-// Índice compuesto para optimizar búsquedas de agenda y evitar solapamientos rápidamente
-BookingSchema.index({ createdAt: 1 }, { expireAfterSeconds: 1800 });
+// TTL: MongoDB elimina únicamente los documentos con `expiresAt` definido (reservas demo).
+BookingSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const Booking = models.Booking || model<IBooking>('Booking', BookingSchema);

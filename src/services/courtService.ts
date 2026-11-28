@@ -2,10 +2,10 @@ import connectDB from '@/lib/db';
 import { Court, ICourt } from '@/models/Court';
 import { CourtInput } from '@/schemas/court.schema';
 
-// Función de guardia para bloquear operaciones de escritura en modo preview
+// Función de guardia: solo un administrador puede modificar o crear canchas
 function assertCanModify(role?: string) {
-  if (role === 'preview') {
-    throw new Error('Modo Preview: Las cuentas de tipo preview no tienen permisos para modificar o crear canchas.');
+  if (role !== 'admin') {
+    throw new Error('Acceso denegado: Solo los administradores pueden gestionar las canchas.');
   }
 }
 

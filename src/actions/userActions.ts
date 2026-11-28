@@ -3,22 +3,24 @@
 import { getUsers, createUser, desactivateUser } from '@/services/userService';
 import { userSchema, UserInput } from '@/schemas/user.schema';
 import { getCurrentUser } from '@/lib/auth';
+import { formatZodErrors, getErrorMessage, type ActionResponse } from '@/lib/action-utils';
 import { revalidatePath } from 'next/cache';
 
-type ActionResponse<T> = 
-  | { success: true; data: T }
-  | { success: false; error: string | Record<string, string[]> };
+export async function getUsersAction(): Promise<ActionResponse<unknown>> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { success: false, error: 'No autorizado. Iniciá sesión nuevamente.' };
+  }
 
-export async function getUsersAction() {
   try {
-    const users = await getUsers();
+    const users = await getUsers(currentUser.role);
     return { success: true, data: JSON.parse(JSON.stringify(users)) };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Error al listar los usuarios.' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al listar los usuarios.') };
   }
 }
 
-export async function createUserAction(formData: UserInput): Promise<ActionResponse<any>> {
+export async function createUserAction(formData: UserInput): Promise<ActionResponse<unknown>> {
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return { success: false, error: 'No autorizado. Iniciá sesión nuevamente.' };
@@ -27,14 +29,7 @@ export async function createUserAction(formData: UserInput): Promise<ActionRespo
   const result = userSchema.safeParse(formData);
 
   if (!result.success) {
-    const fieldErrors = result.error.issues.reduce((acc, issue) => {
-      const path = issue.path.join('.') || 'root';
-      if (!acc[path]) acc[path] = [];
-      acc[path].push(issue.message);
-      return acc;
-    }, {} as Record<string, string[]>);
-
-    return { success: false, error: fieldErrors };
+    return { success: false, error: formatZodErrors(result.error.issues) };
   }
 
   try {
@@ -42,12 +37,12 @@ export async function createUserAction(formData: UserInput): Promise<ActionRespo
     const newUser = await createUser(result.data, currentUser.role);
     revalidatePath('/admin/users');
     return { success: true, data: JSON.parse(JSON.stringify(newUser)) };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Error al crear el usuario.' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al crear el usuario.') };
   }
 }
 
-export async function deactivateUserAction(id: string) {
+export async function deactivateUserAction(id: string): Promise<ActionResponse<unknown>> {
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return { success: false, error: 'No autorizado. Iniciá sesión nuevamente.' };
@@ -58,7 +53,7 @@ export async function deactivateUserAction(id: string) {
     const deactivated = await desactivateUser(id, currentUser.role, currentUser.userId);
     revalidatePath('/admin/users');
     return { success: true, data: JSON.parse(JSON.stringify(deactivated)) };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Error al dar de baja al usuario.' };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al dar de baja al usuario.') };
   }
 }

@@ -12,10 +12,11 @@ export async function loginAction(formData: {
   password?: string;
   isPreview?: boolean;
 }) {
-  await connectDB();
   const cookieStore = await cookies();
 
   let sessionData: JWTPayload;
+  let tokenExpiresIn: string;
+  let cookieMaxAge: number;
 
   // CASO A: Acceso directo en Modo Preview (Reclutador)
   if (formData.isPreview) {
@@ -25,9 +26,13 @@ export async function loginAction(formData: {
       role: 'preview',
       demoSessionId: `demo_${Math.random().toString(36).substring(2, 9)}`,
     };
+    tokenExpiresIn = '30m';
+    cookieMaxAge = 60 * 30; // 30 minutos (sincronizado con el TTL de MongoDB)
   } 
   // CASO B: Acceso con credenciales reales (Admin / Staff)
   else {
+    await connectDB();
+
     const { email, password } = formData;
     if (!email || !password) {
       return { success: false, error: 'Completá todos los campos.' };
@@ -48,30 +53,21 @@ export async function loginAction(formData: {
       email: user.email,
       role: user.role,
     };
+    tokenExpiresIn = '8h';
+    cookieMaxAge = 60 * 60 * 8; // 8 horas
   }
 
   // Firmamos el token de forma síncrona con jsonwebtoken
-  const token = signToken(sessionData);
+  const token = signToken(sessionData, tokenExpiresIn);
 
   // Guardamos el JWT en una cookie HttpOnly
   cookieStore.set('auth_token', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 8, // 8 horas
+    maxAge: cookieMaxAge,
     path: '/',
   });
-
-  // Si es modo preview, guardamos el demoSessionId en cookie
-  if (sessionData.demoSessionId) {
-    cookieStore.set('demoSessionId', sessionData.demoSessionId, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 30, // 30 minutos (sincronizado con el TTL de MongoDB)
-      path: '/',
-    });
-  }
 
   return { success: true, role: sessionData.role };
 }
@@ -79,6 +75,5 @@ export async function loginAction(formData: {
 export async function logoutAction() {
   const cookieStore = await cookies();
   cookieStore.delete('auth_token');
-  cookieStore.delete('demoSessionId');
   redirect('/login');
 }

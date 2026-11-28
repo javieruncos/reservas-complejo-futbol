@@ -13,7 +13,8 @@ function assertCanManageUsers(role?: string) {
   }
 }
 
-export async function getUsers(): Promise<IUser[]> {
+export async function getUsers(userRole?: string): Promise<IUser[]> {
+  assertCanManageUsers(userRole);
   await connectDB();
   return User.find({}).select('-password').sort({ createdAt: -1 }).lean();
 }

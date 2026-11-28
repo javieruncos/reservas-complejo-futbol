@@ -41,6 +41,7 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
     queryFilter.demoSessionId = demoSessionId;
   } else {
     queryFilter.demoSessionId = { $exists: false };
+    queryFilter.isDemoSeed = { $ne: true };
   }
 
   const existingBooking = await Booking.findOne(queryFilter);
@@ -163,6 +164,7 @@ export async function reactivateBooking(id: string, demoSessionId?: string): Pro
     conflictFilter.demoSessionId = demoSessionId;
   } else {
     conflictFilter.demoSessionId = { $exists: false };
+    conflictFilter.isDemoSeed = { $ne: true };
   }
 
   const existingBooking = await Booking.findOne(conflictFilter);
