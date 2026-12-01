@@ -276,7 +276,7 @@ export default function DashboardClient({
             </button>
             <button
               title="Canchas"
-              onClick={() => window.location.href = "/admin"}
+              onClick={() => window.location.href = "/admin/courts"}
               className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
             >
               <Calendar className="size-5" />
