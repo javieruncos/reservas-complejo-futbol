@@ -19,8 +19,16 @@ import {
   HelpCircle,
   DollarSign,
   Check,
+  Edit,
+  History,
 } from "lucide-react";
-import { createBookingAction, updateBookingStatusAction, cancelBookingAction } from "@/actions/bookingActions";
+import {
+  createBookingAction,
+  updateBookingAction,
+  updateBookingStatusAction,
+  cancelBookingAction,
+  reactivateBookingAction,
+} from "@/actions/bookingActions";
 import { logoutAction } from "@/actions/authActions";
 
 interface Court {
@@ -93,11 +101,13 @@ export default function DashboardClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState<string>("Todas");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [selectedBookingDetail, setSelectedBookingDetail] = useState<Booking | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Form state for new booking
+  // Form state for new / edit booking
+  const [editingBookingId, setEditingBookingId] = useState<string | null>(null);
   const [newCourtId, setNewCourtId] = useState(courts[0]?._id || "");
   const [newStartTime, setNewStartTime] = useState("18:00");
   const [newEndTime, setNewEndTime] = useState("19:00");
@@ -109,6 +119,40 @@ export default function DashboardClient({
   const [newNotes, setNewNotes] = useState("");
   const [bookingMode, setBookingMode] = useState<"simple" | "mensual">("simple");
   const [durationMode, setDurationMode] = useState<"60" | "90">("60");
+
+  const cancelledBookings = bookings.filter((b) => b.status === "cancelled");
+
+  function openNewBookingModal(courtId?: string, startTime?: string, endTime?: string, price?: number) {
+    setEditingBookingId(null);
+    if (courtId) setNewCourtId(courtId);
+    if (startTime) setNewStartTime(startTime);
+    if (endTime) setNewEndTime(endTime);
+    if (price) setNewTotalPrice(String(price));
+    setNewClientName("");
+    setNewClientPhone("");
+    setNewDepositAmount("0");
+    setNewPaymentStatus("pending");
+    setNewNotes("");
+    setFormError(null);
+    setIsModalOpen(true);
+  }
+
+  function openEditBookingModal(booking: Booking) {
+    const cId = typeof booking.court === "object" ? booking.court?._id : booking.court;
+    setEditingBookingId(booking._id);
+    setNewCourtId(cId);
+    setNewStartTime(booking.startTime);
+    setNewEndTime(booking.endTime);
+    setNewClientName(booking.clientName);
+    setNewClientPhone(booking.clientPhone);
+    setNewTotalPrice(String(booking.totalPrice));
+    setNewDepositAmount(String(booking.depositAmount || 0));
+    setNewPaymentStatus(booking.paymentStatus || "pending");
+    setNewNotes(booking.notes || "");
+    setFormError(null);
+    setSelectedBookingDetail(null);
+    setIsModalOpen(true);
+  }
 
   // Date change helper
   function handleDateChange(days: number) {
@@ -125,21 +169,20 @@ export default function DashboardClient({
     return court.type.toLowerCase().includes(filterType.toLowerCase());
   });
 
-  // Calculate stats
+  // Calculate stats (only active bookings)
+  const activeBookings = bookings.filter((b) => b.status !== "cancelled");
   const totalSlots = filteredCourts.length * HOURS_SLOTS.length;
-  const occupiedSlots = bookings.filter((b) => b.status !== "cancelled").length;
+  const occupiedSlots = activeBookings.length;
   const occupancyRate = totalSlots > 0 ? Math.round((occupiedSlots / totalSlots) * 100) : 0;
-  const totalRevenue = bookings
-    .filter((b) => b.status !== "cancelled")
-    .reduce((acc, b) => acc + (b.totalPrice || 0), 0);
+  const totalRevenue = activeBookings.reduce((acc, b) => acc + (b.totalPrice || 0), 0);
 
-  // Handle create booking
-  async function handleCreateBooking(e: React.FormEvent) {
+  // Handle create or update booking
+  async function handleCreateOrUpdateBooking(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
 
     startTransition(async () => {
-      const res = await createBookingAction({
+      const payload = {
         courtId: newCourtId,
         date: selectedDate,
         startTime: newStartTime,
@@ -149,18 +192,26 @@ export default function DashboardClient({
         totalPrice: Number(newTotalPrice),
         depositAmount: Number(newDepositAmount),
         paymentStatus: newPaymentStatus,
-        status: "confirmed",
+        status: "confirmed" as const,
         notes: newNotes,
-      });
+      };
+
+      let res;
+      if (editingBookingId) {
+        res = await updateBookingAction(editingBookingId, payload);
+      } else {
+        res = await createBookingAction(payload);
+      }
 
       if (res.success && res.data) {
         setIsModalOpen(false);
+        setEditingBookingId(null);
         setNewClientName("");
         setNewClientPhone("");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
-        setFormError(typeof err === "string" ? err : "Error de validación al crear la reserva.");
+        setFormError(typeof err === "string" ? err : "Error de validación al guardar la reserva.");
       }
     });
   }
@@ -180,7 +231,7 @@ export default function DashboardClient({
 
   // Handle cancel
   async function handleCancel(bookingId: string) {
-    if (!confirm("¿Estás seguro de cancelar esta reserva?")) return;
+    if (!confirm("¿Estás seguro de cancelar esta reserva? El horario quedará libre inmediatamente.")) return;
     startTransition(async () => {
       const res = await cancelBookingAction(bookingId);
       if (res.success) {
@@ -188,6 +239,19 @@ export default function DashboardClient({
       } else if (!res.success) {
         const err = res.error;
         alert(typeof err === "string" ? err : "No se pudo cancelar la reserva.");
+      }
+    });
+  }
+
+  // Handle reactivate
+  async function handleReactivate(bookingId: string) {
+    startTransition(async () => {
+      const res = await reactivateBookingAction(bookingId);
+      if (res.success) {
+        window.location.reload();
+      } else if (!res.success) {
+        const err = res.error;
+        alert(typeof err === "string" ? err : "No se pudo reactivar la reserva (el horario puede estar ocupado).");
       }
     });
   }
@@ -316,9 +380,9 @@ export default function DashboardClient({
             </div>
           </div>
 
-          {/* Search, Notifications & New Booking CTA */}
+          {/* Search, History, Notifications & New Booking CTA */}
           <div className="flex items-center gap-3">
-            <div className="relative hidden md:block w-64">
+            <div className="relative hidden md:block w-52">
               <Search className="absolute left-3 top-2.5 size-4 text-[#4B5563]" />
               <input
                 type="text"
@@ -330,7 +394,21 @@ export default function DashboardClient({
             </div>
 
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => setIsHistoryModalOpen(true)}
+              className="relative inline-flex items-center gap-1.5 rounded-md border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors"
+              title="Historial de cancelados"
+            >
+              <History className="size-4 text-[#F43F5E]" />
+              <span className="hidden sm:inline">Historial</span>
+              {cancelledBookings.length > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-[#F43F5E] text-[10px] font-bold text-white flex items-center justify-center">
+                  {cancelledBookings.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => openNewBookingModal()}
               className="inline-flex items-center gap-2 rounded-md bg-[#10B981] px-4 py-2 text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-all shadow-[0_0_12px_rgba(16,185,129,0.25)]"
             >
               <Plus className="size-4" />
@@ -353,7 +431,7 @@ export default function DashboardClient({
             </div>
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full bg-[#F43F5E]" />
-              <span>Cancelado / Bloqueo</span>
+              <span>Cancelado (Ver en Historial)</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full border border-[#4B5563]" />
@@ -394,12 +472,12 @@ export default function DashboardClient({
                   Hora
                 </div>
                 {filteredCourts.map((court) => {
-                  const courtBookings = bookings.filter(
+                  const courtBookings = activeBookings.filter(
                     (b) =>
                       (typeof b.court === "object" && b.court?._id === court._id) ||
                       b.court === court._id
                   );
-                  const activeCount = courtBookings.filter((b) => b.status !== "cancelled").length;
+                  const activeCount = courtBookings.length;
                   return (
                     <div
                       key={court._id}
@@ -435,26 +513,19 @@ export default function DashboardClient({
                         <span className="text-[10px] text-[#4B5563]">{nextHour}</span>
                       </div>
 
-                      {/* Court Slots */}
+                      {/* Court Slots (ONLY ACTIVE BOOKINGS) */}
                       {filteredCourts.map((court) => {
-                        const booking = bookings.find((b) => {
+                        const activeBooking = activeBookings.find((b) => {
                           const cId = typeof b.court === "object" ? b.court?._id : b.court;
-                          return cId === court._id && b.startTime === timeSlot && b.status !== "cancelled";
+                          return cId === court._id && b.startTime === timeSlot;
                         });
-
-                        const cancelledBooking = bookings.find((b) => {
-                          const cId = typeof b.court === "object" ? b.court?._id : b.court;
-                          return cId === court._id && b.startTime === timeSlot && b.status === "cancelled";
-                        });
-
-                        const displayBooking = booking || cancelledBooking;
 
                         const matchesSearch =
                           !searchQuery ||
-                          (displayBooking &&
-                            displayBooking.clientName.toLowerCase().includes(searchQuery.toLowerCase()));
+                          (activeBooking &&
+                            activeBooking.clientName.toLowerCase().includes(searchQuery.toLowerCase()));
 
-                        if (displayBooking && !matchesSearch) {
+                        if (activeBooking && !matchesSearch) {
                           return (
                             <div key={court._id} className="rounded-lg border border-[#262626] bg-[#141414]/50 p-4 opacity-30 flex items-center justify-center">
                               <span className="text-xs text-[#9CA3AF]">Oculto por búsqueda</span>
@@ -462,73 +533,59 @@ export default function DashboardClient({
                           );
                         }
 
-                        if (displayBooking) {
-                          const isCancelled = displayBooking.status === "cancelled";
-                          const isPaid = displayBooking.paymentStatus === "fully_paid";
-
-                          const borderColor = isCancelled
-                            ? "border-l-[#F43F5E]"
-                            : isPaid
-                            ? "border-l-[#10B981]"
-                            : "border-l-[#F59E0B]";
+                        if (activeBooking) {
+                          const isPaid = activeBooking.paymentStatus === "fully_paid";
+                          const borderColor = isPaid ? "border-l-[#10B981]" : "border-l-[#F59E0B]";
 
                           return (
                             <div
                               key={court._id}
-                              onClick={() => setSelectedBookingDetail(displayBooking)}
+                              onClick={() => setSelectedBookingDetail(activeBooking)}
                               className={`rounded-lg border border-[#262626] bg-[#141414] p-4 border-l-4 ${borderColor} hover:bg-[#1C1C1C] transition-colors cursor-pointer flex flex-col justify-between shadow-sm`}
                             >
                               <div>
                                 <div className="flex items-start justify-between gap-2 mb-1.5">
                                   <h4 className="text-sm font-semibold text-[#F9FAFB] truncate">
-                                    {displayBooking.clientName}
+                                    {activeBooking.clientName}
                                   </h4>
                                   <span
                                     className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border uppercase ${
-                                      isCancelled
-                                        ? "bg-[#F43F5E]/10 text-[#FDA4AF] border-[#F43F5E]/30"
-                                        : isPaid
+                                      isPaid
                                         ? "bg-[#10B981]/10 text-[#34D399] border-[#10B981]/30"
                                         : "bg-[#F59E0B]/10 text-[#FBBF24] border-[#F59E0B]/30"
                                     }`}
                                   >
-                                    {isCancelled ? "Cancelado" : isPaid ? "Pagado 100%" : "Seña Pendiente"}
+                                    {isPaid ? "Pagado 100%" : "Seña Pendiente"}
                                   </span>
                                 </div>
                                 <p className="text-xs text-[#9CA3AF] flex items-center gap-1.5">
                                   <User className="size-3 text-[#4B5563]" />
-                                  <span>Tel: {displayBooking.clientPhone}</span>
+                                  <span>Tel: {activeBooking.clientPhone}</span>
                                 </p>
-                                {displayBooking.notes && (
+                                {activeBooking.notes && (
                                   <p className="text-[11px] text-[#9CA3AF] mt-1 italic truncate">
-                                    {displayBooking.notes}
+                                    {activeBooking.notes}
                                   </p>
                                 )}
                               </div>
 
                               <div className="mt-4 pt-3 border-t border-[#262626] flex items-center justify-between text-xs font-mono">
                                 <span className="text-[#9CA3AF]">
-                                  {displayBooking.startTime} - {displayBooking.endTime}
+                                  {activeBooking.startTime} - {activeBooking.endTime}
                                 </span>
                                 <span className="font-bold text-[#F9FAFB]">
-                                  ${displayBooking.totalPrice.toLocaleString("es-AR")}
+                                  ${activeBooking.totalPrice.toLocaleString("es-AR")}
                                 </span>
                               </div>
                             </div>
                           );
                         }
 
-                        // Empty slot - Available
+                        // Empty slot - Available (cancelled bookings do not block or show here)
                         return (
                           <div
                             key={court._id}
-                            onClick={() => {
-                              setNewCourtId(court._id);
-                              setNewStartTime(timeSlot);
-                              setNewEndTime(nextHour);
-                              setNewTotalPrice(String(court.pricePerHour));
-                              setIsModalOpen(true);
-                            }}
+                            onClick={() => openNewBookingModal(court._id, timeSlot, nextHour, court.pricePerHour)}
                             className="rounded-lg border border-dashed border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center text-xs text-[#4B5563] hover:border-[#06B6D4] hover:text-[#06B6D4] hover:bg-[#141414] transition-all cursor-pointer group"
                           >
                             <span className="group-hover:scale-105 transition-transform">Disponible (+ Reservar)</span>
@@ -561,16 +618,93 @@ export default function DashboardClient({
         </footer>
       </div>
 
-      {/* NEW BOOKING DRAWER MODAL (MATCHING REFERENCE screen.png) */}
+      {/* HISTORY MODAL (CANCELLED BOOKINGS) */}
+      {isHistoryModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl rounded-xl border border-[#383838] bg-[#1A1A1A] p-6 shadow-2xl space-y-6 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-[#262626] pb-4 shrink-0">
+              <div className="flex items-center gap-3">
+                <History className="size-5 text-[#F43F5E]" />
+                <h3 className="text-lg font-semibold text-[#F9FAFB]">Historial de Reservas Canceladas</h3>
+              </div>
+              <button
+                onClick={() => setIsHistoryModalOpen(false)}
+                className="text-[#9CA3AF] hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-3">
+              {cancelledBookings.length === 0 ? (
+                <div className="py-12 text-center text-xs text-[#9CA3AF]">
+                  No hay reservas canceladas registradas en el historial.
+                </div>
+              ) : (
+                cancelledBookings.map((b) => {
+                  const courtName = typeof b.court === "object" && b.court !== null ? b.court.name : "Cancha";
+                  return (
+                    <div
+                      key={b._id}
+                      className="rounded-lg border border-[#262626] bg-[#141414] p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-semibold text-[#F9FAFB]">{b.clientName}</h4>
+                          <span className="text-[10px] font-mono font-bold bg-[#F43F5E]/10 text-[#FDA4AF] px-2 py-0.5 rounded border border-[#F43F5E]/30 uppercase">
+                            Cancelado
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#9CA3AF]">
+                          {courtName} • Fecha: {b.date} • {b.startTime} - {b.endTime}
+                        </p>
+                        <p className="text-[11px] font-mono text-[#6B7280]">
+                          Tel: {b.clientPhone} • Total: ${b.totalPrice.toLocaleString("es-AR")}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => {
+                            setIsHistoryModalOpen(false);
+                            handleReactivate(b._id);
+                          }}
+                          className="px-3 py-1.5 rounded bg-[#06B6D4]/10 border border-[#06B6D4]/30 text-xs font-medium text-[#22D3EE] hover:bg-[#06B6D4]/20 transition-colors"
+                          title="Intentar reactivar si el horario está libre"
+                        >
+                          Reactivar Turno
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-[#262626] flex justify-end shrink-0">
+              <button
+                onClick={() => setIsHistoryModalOpen(false)}
+                className="px-4 py-2 rounded border border-[#262626] text-xs text-[#9CA3AF] hover:bg-[#141414]"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* NEW / EDIT BOOKING DRAWER MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end">
           <div className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-[#262626] pb-4">
               <div className="flex items-center gap-3">
-                <h3 className="text-base font-semibold text-[#F9FAFB]">Nueva Reserva</h3>
+                <h3 className="text-base font-semibold text-[#F9FAFB]">
+                  {editingBookingId ? "Editar Reserva" : "Nueva Reserva"}
+                </h3>
                 <span className="text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#34D399] px-2 py-0.5 rounded border border-[#10B981]/30">
-                  SLOT RÁPIDO
+                  {editingBookingId ? "MODO EDICIÓN" : "SLOT RÁPIDO"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -584,10 +718,10 @@ export default function DashboardClient({
               </div>
             </div>
             <p className="text-xs text-[#9CA3AF] -mt-4">
-              Crea un turno puntual o recurrente para el complejo
+              {editingBookingId ? "Modificá los datos de la reserva existente" : "Crea un turno puntual o recurrente para el complejo"}
             </p>
 
-            <form onSubmit={handleCreateBooking} className="space-y-6 flex-1 flex flex-col justify-between">
+            <form onSubmit={handleCreateOrUpdateBooking} className="space-y-6 flex-1 flex flex-col justify-between">
               <div className="space-y-5">
                 {formError && (
                   <div className="p-3 rounded-md bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#FDA4AF]">
@@ -812,7 +946,7 @@ export default function DashboardClient({
                   className="flex-1 h-10 rounded-md bg-[#10B981] text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-all flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(16,185,129,0.3)] disabled:opacity-50"
                 >
                   <Check className="size-4" />
-                  <span>{isPending ? "Guardando..." : "Confirmar Turno"}</span>
+                  <span>{isPending ? "Guardando..." : editingBookingId ? "Guardar Cambios" : "Confirmar Turno"}</span>
                 </button>
               </div>
             </form>
@@ -872,6 +1006,13 @@ export default function DashboardClient({
               <span className="text-xs font-semibold text-[#9CA3AF] block mb-2">Acciones Rápidas</span>
               <div className="grid grid-cols-2 gap-2">
                 <button
+                  onClick={() => openEditBookingModal(selectedBookingDetail)}
+                  className="px-3 py-2 rounded bg-[#06B6D4]/10 border border-[#06B6D4]/30 text-xs font-medium text-[#22D3EE] hover:bg-[#06B6D4]/20 transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Edit className="size-3.5" />
+                  Editar Reserva
+                </button>
+                <button
                   onClick={() => {
                     handleUpdateStatus(selectedBookingDetail._id, "confirmed", "fully_paid");
                     setSelectedBookingDetail(null);
@@ -880,6 +1021,9 @@ export default function DashboardClient({
                 >
                   Marcar Pagado 100%
                 </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
                 <button
                   onClick={() => {
                     handleUpdateStatus(selectedBookingDetail._id, "confirmed", "deposit_paid");
@@ -887,35 +1031,23 @@ export default function DashboardClient({
                   }}
                   className="px-3 py-2 rounded bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-xs font-medium text-[#FBBF24] hover:bg-[#F59E0B]/20 transition-colors"
                 >
-                  Marcar Seña Pagada
+                  Marcar Seña
+                </button>
+                <button
+                  onClick={() => {
+                    handleCancel(selectedBookingDetail._id);
+                    setSelectedBookingDetail(null);
+                  }}
+                  className="px-3 py-2 rounded bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs font-medium text-[#FDA4AF] hover:bg-[#F43F5E]/20 transition-colors"
+                >
+                  Cancelar Turno
                 </button>
               </div>
 
-              <div className="flex gap-2 pt-2">
-                {selectedBookingDetail.status === "cancelled" ? (
-                  <button
-                    onClick={() => {
-                      handleUpdateStatus(selectedBookingDetail._id, "confirmed");
-                      setSelectedBookingDetail(null);
-                    }}
-                    className="flex-1 px-3 py-2 rounded bg-[#06B6D4]/10 border border-[#06B6D4]/30 text-xs font-medium text-[#22D3EE] hover:bg-[#06B6D4]/20 transition-colors"
-                  >
-                    Reabrir Turno / Reactivar
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => {
-                      handleCancel(selectedBookingDetail._id);
-                      setSelectedBookingDetail(null);
-                    }}
-                    className="flex-1 px-3 py-2 rounded bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs font-medium text-[#FDA4AF] hover:bg-[#F43F5E]/20 transition-colors"
-                  >
-                    Cancelar Turno
-                  </button>
-                )}
+              <div className="pt-2">
                 <button
                   onClick={() => setSelectedBookingDetail(null)}
-                  className="px-4 py-2 rounded border border-[#262626] text-xs text-[#9CA3AF] hover:bg-[#141414]"
+                  className="w-full px-4 py-2 rounded border border-[#262626] text-xs text-[#9CA3AF] hover:bg-[#141414]"
                 >
                   Cerrar
                 </button>
