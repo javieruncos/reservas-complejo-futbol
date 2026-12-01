@@ -14,6 +14,7 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
+  Users,
 } from "lucide-react";
 import {
   createCourtAction,
@@ -176,6 +177,13 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
               className="size-10 rounded-lg bg-[#1C1C1C] text-[#06B6D4] border border-[#333333] flex items-center justify-center transition-colors shadow-sm"
             >
               <Calendar className="size-5" />
+            </button>
+            <button
+              title="Usuarios"
+              onClick={() => window.location.href = "/admin/users"}
+              className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
+            >
+              <Users className="size-5" />
             </button>
             <button
               title="Administración"

@@ -21,6 +21,7 @@ import {
   Check,
   Edit,
   History,
+  Users,
 } from "lucide-react";
 import {
   createBookingAction,
@@ -280,6 +281,13 @@ export default function DashboardClient({
               className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
             >
               <Calendar className="size-5" />
+            </button>
+            <button
+              title="Usuarios"
+              onClick={() => window.location.href = "/admin/users"}
+              className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
+            >
+              <Users className="size-5" />
             </button>
             <button
               title="Administración"
