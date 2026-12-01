@@ -315,7 +315,7 @@ export default function DashboardClient({
         {/* 2. TOP HEADER BAR */}
         <header className="h-16 border-b border-[#262626] bg-[#0E0E0E] px-6 flex items-center justify-between gap-4 shrink-0">
           {/* Date Selector */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center rounded-md border border-[#262626] bg-[#141414] p-0.5">
               <button
                 onClick={() => handleDateChange(-1)}
@@ -326,7 +326,7 @@ export default function DashboardClient({
               </button>
               <div className="px-3 py-1 flex items-center gap-2 text-sm font-medium text-[#F9FAFB]">
                 <Calendar className="size-4 text-[#10B981]" />
-                <span>{selectedDate}</span>
+                <span className="whitespace-nowrap">{selectedDate}</span>
               </div>
               <button
                 onClick={() => handleDateChange(1)}
