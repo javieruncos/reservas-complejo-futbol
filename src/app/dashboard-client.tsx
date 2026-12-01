@@ -351,7 +351,7 @@ export default function DashboardClient({
           {/* Filter Pills & Metrics */}
           <div className="hidden lg:flex items-center gap-4">
             <div className="flex items-center gap-1 bg-[#141414] p-1 rounded-md border border-[#262626]">
-              {["Todas", "Fútbol 5", "Fútbol 7"].map((filter) => (
+              {["Todas", "Fútbol 5", "Fútbol 7", "Fútbol 9"].map((filter) => (
                 <button
                   key={filter}
                   onClick={() => setFilterType(filter)}
