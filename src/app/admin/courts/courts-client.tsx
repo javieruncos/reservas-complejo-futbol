@@ -45,6 +45,7 @@ interface CourtsClientProps {
 export default function CourtsClient({ initialCourts, user }: CourtsClientProps) {
   const [courts, setCourts] = useState<Court[]>(initialCourts);
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "Fútbol 5" | "Fútbol 7" | "Fútbol 9">("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCourtId, setEditingCourtId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -147,9 +148,10 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
   }
 
   const filteredCourts = courts.filter((court) => {
-    if (filter === "active") return court.isActive;
-    if (filter === "inactive") return !court.isActive;
-    return true;
+    const matchesStatus =
+      filter === "all" ? true : filter === "active" ? court.isActive : !court.isActive;
+    const matchesType = typeFilter === "all" ? true : court.type === typeFilter;
+    return matchesStatus && matchesType;
   });
 
   return (
@@ -240,33 +242,63 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
         </header>
 
         {/* FILTERS BAR */}
-        <div className="bg-[#131313] border-b border-[#262626] px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-1 bg-[#141414] p-1 rounded-md border border-[#262626]">
-            <button
-              onClick={() => setFilter("all")}
-              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                filter === "all" ? "bg-[#06B6D4]/15 text-[#22D3EE] border border-[#06B6D4]/30" : "text-[#9CA3AF] hover:text-white"
-              }`}
-            >
-              Todas ({courts.length})
-            </button>
-            <button
-              onClick={() => setFilter("active")}
-              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                filter === "active" ? "bg-[#06B6D4]/15 text-[#22D3EE] border border-[#06B6D4]/30" : "text-[#9CA3AF] hover:text-white"
-              }`}
-            >
-              Activas ({courts.filter(c => c.isActive).length})
-            </button>
-            <button
-              onClick={() => setFilter("inactive")}
-              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                filter === "inactive" ? "bg-[#06B6D4]/15 text-[#22D3EE] border border-[#06B6D4]/30" : "text-[#9CA3AF] hover:text-white"
-              }`}
-            >
-              Inactivas ({courts.filter(c => !c.isActive).length})
-            </button>
+        <div className="bg-[#131313] border-b border-[#262626] px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Status filters */}
+            <div className="flex items-center gap-1 bg-[#141414] p-1 rounded-md border border-[#262626]">
+              <button
+                onClick={() => setFilter("all")}
+                className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                  filter === "all" ? "bg-[#06B6D4]/15 text-[#22D3EE] border border-[#06B6D4]/30" : "text-[#9CA3AF] hover:text-white"
+                }`}
+              >
+                Todas ({courts.length})
+              </button>
+              <button
+                onClick={() => setFilter("active")}
+                className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                  filter === "active" ? "bg-[#06B6D4]/15 text-[#22D3EE] border border-[#06B6D4]/30" : "text-[#9CA3AF] hover:text-white"
+                }`}
+              >
+                Activas ({courts.filter(c => c.isActive).length})
+              </button>
+              <button
+                onClick={() => setFilter("inactive")}
+                className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                  filter === "inactive" ? "bg-[#06B6D4]/15 text-[#22D3EE] border border-[#06B6D4]/30" : "text-[#9CA3AF] hover:text-white"
+                }`}
+              >
+                Inactivas ({courts.filter(c => !c.isActive).length})
+              </button>
+            </div>
+
+            {/* Type filters */}
+            <div className="flex items-center gap-1 bg-[#141414] p-1 rounded-md border border-[#262626]">
+              {(["all", "Fútbol 5", "Fútbol 7", "Fútbol 9"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTypeFilter(t)}
+                  className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                    typeFilter === t ? "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30" : "text-[#9CA3AF] hover:text-white"
+                  }`}
+                >
+                  {t === "all" ? "Todos los tipos" : t}
+                </button>
+              ))}
+            </div>
           </div>
+
+          {(filter !== "all" || typeFilter !== "all") && (
+            <button
+              onClick={() => {
+                setFilter("all");
+                setTypeFilter("all");
+              }}
+              className="text-xs text-[#06B6D4] hover:underline"
+            >
+              Reiniciar filtros
+            </button>
+          )}
         </div>
 
         {/* COURTS GRID */}
@@ -274,15 +306,16 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
           {filteredCourts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 text-center">
               <Layers className="size-12 text-[#4B5563] mb-3" />
-              <p className="text-sm text-[#9CA3AF]">No se encontraron canchas con este filtro.</p>
-              {isAdmin && filter !== "all" && (
-                <button
-                  onClick={() => setFilter("all")}
-                  className="mt-3 text-xs text-[#06B6D4] hover:underline"
-                >
-                  Ver todas las canchas
-                </button>
-              )}
+              <p className="text-sm text-[#9CA3AF]">No se encontraron canchas con los filtros seleccionados.</p>
+              <button
+                onClick={() => {
+                  setFilter("all");
+                  setTypeFilter("all");
+                }}
+                className="mt-3 text-xs text-[#06B6D4] hover:underline"
+              >
+                Reiniciar filtros
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
