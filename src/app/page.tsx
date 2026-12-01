@@ -1,57 +1,78 @@
-import { getCurrentUser } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { logoutAction } from '@/actions/authActions';
+import { getCurrentUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { getActiveCourts } from "@/services/courtService";
+import { getBookingsByDate } from "@/services/bookingService";
+import DashboardClient from "./dashboard-client";
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
   const user = await getCurrentUser();
 
   if (!user) {
-    redirect('/login');
+    redirect("/login");
   }
 
+  const params = await searchParams;
+  const todayStr = new Date().toISOString().split("T")[0];
+  const date = params.date || todayStr;
+
+  const courts = await getActiveCourts();
+  const bookings = await getBookingsByDate(date, user.demoSessionId);
+
+  const serializedCourts = courts.map((c) => ({
+    _id: c._id.toString(),
+    name: c.name,
+    type: c.type,
+    surface: c.surface,
+    isCovered: c.isCovered,
+    pricePerHour: c.pricePerHour,
+  }));
+
+  const serializedBookings = bookings.map((b) => {
+    const courtVal = b.court as any;
+    let courtObjOrId: string | { _id: string; name: string; type: string; pricePerHour: number } = "";
+
+    if (courtVal && typeof courtVal === "object" && "_id" in courtVal) {
+      courtObjOrId = {
+        _id: courtVal._id.toString(),
+        name: courtVal.name,
+        type: courtVal.type,
+        pricePerHour: courtVal.pricePerHour,
+      };
+    } else if (courtVal) {
+      courtObjOrId = courtVal.toString();
+    }
+
+    return {
+      _id: b._id.toString(),
+      court: courtObjOrId,
+      date: b.date,
+      startTime: b.startTime,
+      endTime: b.endTime,
+      clientName: b.clientName,
+      clientPhone: b.clientPhone,
+      totalPrice: b.totalPrice,
+      depositAmount: b.depositAmount,
+      paymentStatus: b.paymentStatus,
+      status: b.status,
+      notes: b.notes,
+    };
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-[#131313] font-sans text-[#e5e2e1]">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-16 px-8 bg-[#1c1b1b] border border-[#3c4a42] rounded-lg my-8 sm:items-start">
-        <div className="w-full flex items-center justify-between border-b border-[#3c4a42] pb-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#4edea3]">Panel Principal</p>
-            <h1 className="text-2xl font-bold tracking-tight text-[#e5e2e1] mt-1">RESERVA TU CANCHA</h1>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-[#bbcabf]">Conectado como:</p>
-            <p className="text-sm font-medium text-[#e5e2e1]">{user.email}</p>
-            <span className="inline-block mt-1 px-2 py-0.5 text-xs rounded bg-[#4edea3]/10 text-[#4edea3] border border-[#4edea3]/30 uppercase">
-              {user.role}
-            </span>
-          </div>
-        </div>
-
-        <div className="w-full py-8 space-y-4">
-          <p className="text-sm text-[#bbcabf]">
-            Bienvenido al sistema de gestión y reservas de canchas. Selecciona una acción o accede a la administración.
-          </p>
-          <div className="flex gap-4">
-            <a
-              href="/admin"
-              className="inline-flex items-center justify-center rounded-md bg-[#4edea3] px-4 py-2.5 text-sm font-semibold text-[#003824] hover:bg-[#6ffbbe] transition-colors"
-            >
-              Ir a Administración / Agenda
-            </a>
-          </div>
-        </div>
-
-        <div className="w-full flex items-center justify-between border-t border-[#3c4a42] pt-6">
-          <p className="text-xs text-[#bbcabf]">Sesión segura activa</p>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center rounded-md border border-[#ffb4ab]/40 bg-[#ffb4ab]/10 px-4 py-2 text-xs font-medium text-[#ffb4ab] hover:bg-[#ffb4ab]/20 transition-colors"
-            >
-              Cerrar sesión
-            </button>
-          </form>
-        </div>
-      </main>
-    </div>
+    <DashboardClient
+      initialCourts={serializedCourts}
+      initialBookings={serializedBookings}
+      initialDate={date}
+      user={{
+        userId: user.userId,
+        email: user.email,
+        role: user.role,
+        demoSessionId: user.demoSessionId,
+      }}
+    />
   );
 }
