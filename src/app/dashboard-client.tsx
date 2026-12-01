@@ -31,6 +31,7 @@ import {
   reactivateBookingAction,
 } from "@/actions/bookingActions";
 import { logoutAction } from "@/actions/authActions";
+import { showSuccessToast, showErrorDialog, showConfirmDialog } from "@/lib/alerts";
 
 interface Court {
   _id: string;
@@ -209,6 +210,7 @@ export default function DashboardClient({
         setEditingBookingId(null);
         setNewClientName("");
         setNewClientPhone("");
+        await showSuccessToast(editingBookingId ? "Reserva actualizada correctamente" : "Reserva creada correctamente");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
@@ -222,24 +224,33 @@ export default function DashboardClient({
     startTransition(async () => {
       const res = await updateBookingStatusAction(bookingId, status, paymentStatus);
       if (res.success) {
+        await showSuccessToast("Estado actualizado correctamente");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
-        alert(typeof err === "string" ? err : "No se pudo actualizar el estado.");
+        await showErrorDialog("Atención", typeof err === "string" ? err : "No se pudo actualizar el estado.");
       }
     });
   }
 
   // Handle cancel
   async function handleCancel(bookingId: string) {
-    if (!confirm("¿Estás seguro de cancelar esta reserva? El horario quedará libre inmediatamente.")) return;
+    const confirmed = await showConfirmDialog({
+      title: "¿Cancelar reserva?",
+      text: "Esta acción cancelará el turno y el horario quedará libre inmediatamente.",
+      confirmButtonText: "Sí, cancelar",
+      isDestructive: true,
+    });
+    if (!confirmed) return;
+
     startTransition(async () => {
       const res = await cancelBookingAction(bookingId);
       if (res.success) {
+        await showSuccessToast("Reserva cancelada correctamente");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
-        alert(typeof err === "string" ? err : "No se pudo cancelar la reserva.");
+        await showErrorDialog("Atención", typeof err === "string" ? err : "No se pudo cancelar la reserva.");
       }
     });
   }
@@ -249,10 +260,11 @@ export default function DashboardClient({
     startTransition(async () => {
       const res = await reactivateBookingAction(bookingId);
       if (res.success) {
+        await showSuccessToast("Reserva reactivada correctamente");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
-        alert(typeof err === "string" ? err : "No se pudo reactivar la reserva (el horario puede estar ocupado).");
+        await showErrorDialog("Atención", typeof err === "string" ? err : "No se pudo reactivar la reserva (el horario puede estar ocupado).");
       }
     });
   }
@@ -417,9 +429,8 @@ export default function DashboardClient({
 
             <button
               onClick={() => openNewBookingModal()}
-              className="inline-flex items-center gap-2 rounded-md bg-[#10B981] px-4 py-2 text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-all shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+              className="inline-flex items-center gap-2 rounded-md bg-[#10B981] px-2 py-2 text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-all shadow-[0_0_12px_rgba(16,185,129,0.25)]"
             >
-              <Plus className="size-4" />
               <span>Nueva Reserva</span>
             </button>
           </div>

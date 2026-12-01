@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { createUserAction, deactivateUserAction } from "@/actions/userActions";
 import { logoutAction } from "@/actions/authActions";
+import { showSuccessToast, showErrorDialog, showConfirmDialog } from "@/lib/alerts";
 
 interface UserItem {
   _id: string;
@@ -53,7 +54,7 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
 
   function openCreateModal() {
     if (!isAdmin) {
-      alert("Acceso denegado: Solo los administradores pueden gestionar el personal.");
+      showErrorDialog("Acceso denegado", "Solo los administradores pueden gestionar el personal.");
       return;
     }
     setName("");
@@ -81,6 +82,7 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
 
       if (res.success) {
         setIsModalOpen(false);
+        await showSuccessToast("Usuario creado correctamente");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
@@ -97,23 +99,30 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
 
   async function handleDeactivate(targetUser: UserItem) {
     if (!isAdmin) {
-      alert("Acceso denegado: Solo los administradores pueden gestionar el personal.");
+      showErrorDialog("Acceso denegado", "Solo los administradores pueden gestionar el personal.");
       return;
     }
 
     if (targetUser._id === user.userId) {
-      alert("No podés desactivar tu propia cuenta de administrador.");
+      showErrorDialog("Operación bloqueada", "No podés desactivar tu propia cuenta de administrador.");
       return;
     }
 
-    if (!confirm(`¿Estás seguro de desactivar al usuario "${targetUser.name}"?`)) return;
+    const confirmed = await showConfirmDialog({
+      title: "¿Desactivar usuario?",
+      text: `¿Estás seguro de desactivar al usuario "${targetUser.name}"?`,
+      confirmButtonText: "Sí, desactivar",
+      isDestructive: true,
+    });
+    if (!confirmed) return;
 
     startTransition(async () => {
       const res = await deactivateUserAction(targetUser._id);
       if (res.success) {
+        await showSuccessToast("Usuario desactivado correctamente");
         window.location.reload();
       } else {
-        alert(typeof res.error === "string" ? res.error : "No se pudo dar de baja al usuario.");
+        await showErrorDialog("Atención", typeof res.error === "string" ? res.error : "No se pudo dar de baja al usuario.");
       }
     });
   }

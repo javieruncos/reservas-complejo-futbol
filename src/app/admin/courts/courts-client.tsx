@@ -23,6 +23,7 @@ import {
   activateCourtAction,
 } from "@/actions/courtActions";
 import { logoutAction } from "@/actions/authActions";
+import { showSuccessToast, showErrorDialog, showConfirmDialog } from "@/lib/alerts";
 
 interface Court {
   _id: string;
@@ -63,7 +64,7 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
 
   function openCreateModal() {
     if (!isAdmin) {
-      alert("Acceso denegado: Solo los administradores pueden gestionar las canchas.");
+      showErrorDialog("Acceso denegado", "Solo los administradores pueden gestionar las canchas.");
       return;
     }
     setEditingCourtId(null);
@@ -78,7 +79,7 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
 
   function openEditModal(court: Court) {
     if (!isAdmin) {
-      alert("Acceso denegado: Solo los administradores pueden gestionar las canchas.");
+      showErrorDialog("Acceso denegado", "Solo los administradores pueden gestionar las canchas.");
       return;
     }
     setEditingCourtId(court._id);
@@ -114,6 +115,7 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
 
       if (res.success) {
         setIsModalOpen(false);
+        await showSuccessToast(editingCourtId ? "Cancha actualizada correctamente" : "Cancha creada correctamente");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
@@ -124,12 +126,18 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
 
   async function handleToggleStatus(court: Court) {
     if (!isAdmin) {
-      alert("Acceso denegado: Solo los administradores pueden gestionar las canchas.");
+      showErrorDialog("Acceso denegado", "Solo los administradores pueden gestionar las canchas.");
       return;
     }
 
     const actionText = court.isActive ? "desactivar" : "activar";
-    if (!confirm(`¿Estás seguro de ${actionText} la cancha "${court.name}"?`)) return;
+    const confirmed = await showConfirmDialog({
+      title: `¿${court.isActive ? "Desactivar" : "Activar"} cancha?`,
+      text: `¿Estás seguro de ${actionText} la cancha "${court.name}"?`,
+      confirmButtonText: court.isActive ? "Sí, desactivar" : "Sí, activar",
+      isDestructive: court.isActive,
+    });
+    if (!confirmed) return;
 
     startTransition(async () => {
       let res;
@@ -140,10 +148,11 @@ export default function CourtsClient({ initialCourts, user }: CourtsClientProps)
       }
 
       if (res.success) {
+        await showSuccessToast(court.isActive ? "Cancha desactivada correctamente" : "Cancha activada correctamente");
         window.location.reload();
       } else if (!res.success) {
         const err = res.error;
-        alert(typeof err === "string" ? err : "No se pudo cambiar el estado de la cancha.");
+        await showErrorDialog("Atención", typeof err === "string" ? err : "No se pudo cambiar el estado de la cancha.");
       }
     });
   }
