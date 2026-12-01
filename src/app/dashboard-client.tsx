@@ -18,6 +18,7 @@ import {
   XCircle,
   HelpCircle,
   DollarSign,
+  Check,
 } from "lucide-react";
 import { createBookingAction, updateBookingStatusAction, cancelBookingAction } from "@/actions/bookingActions";
 import { logoutAction } from "@/actions/authActions";
@@ -106,6 +107,8 @@ export default function DashboardClient({
   const [newDepositAmount, setNewDepositAmount] = useState("0");
   const [newPaymentStatus, setNewPaymentStatus] = useState<"pending" | "deposit_paid" | "fully_paid">("pending");
   const [newNotes, setNewNotes] = useState("");
+  const [bookingMode, setBookingMode] = useState<"simple" | "mensual">("simple");
+  const [durationMode, setDurationMode] = useState<"60" | "90">("60");
 
   // Date change helper
   function handleDateChange(days: number) {
@@ -558,176 +561,258 @@ export default function DashboardClient({
         </footer>
       </div>
 
-      {/* NEW BOOKING MODAL */}
+      {/* NEW BOOKING DRAWER MODAL (MATCHING REFERENCE screen.png) */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-xl border border-[#383838] bg-[#1A1A1A] p-6 shadow-2xl space-y-6">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end">
+          <div className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200">
+            {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-[#262626] pb-4">
-              <h3 className="text-lg font-semibold text-[#F9FAFB]">Nueva Reserva de Cancha</h3>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-[#9CA3AF] hover:text-white"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-3">
+                <h3 className="text-base font-semibold text-[#F9FAFB]">Nueva Reserva</h3>
+                <span className="text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#34D399] px-2 py-0.5 rounded border border-[#10B981]/30">
+                  SLOT RÁPIDO
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono text-[#6B7280] bg-[#1C1C1C] px-1.5 py-0.5 rounded border border-[#262626]">ESC</span>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="size-8 rounded-lg bg-[#1C1C1C] border border-[#262626] text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A] flex items-center justify-center transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
+            <p className="text-xs text-[#9CA3AF] -mt-4">
+              Crea un turno puntual o recurrente para el complejo
+            </p>
 
-            <form onSubmit={handleCreateBooking} className="space-y-4">
-              {formError && (
-                <div className="p-3 rounded bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#FDA4AF]">
-                  {formError}
+            <form onSubmit={handleCreateBooking} className="space-y-6 flex-1 flex flex-col justify-between">
+              <div className="space-y-5">
+                {formError && (
+                  <div className="p-3 rounded-md bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#FDA4AF]">
+                    {formError}
+                  </div>
+                )}
+
+                {/* 1. FECHA Y MODALIDAD */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                    Fecha y Modalidad
+                  </label>
+                  <div className="flex items-center justify-between rounded-md border border-[#262626] bg-[#0E0E0E] px-3 py-2.5 text-xs">
+                    <div className="flex items-center gap-2 text-[#F9FAFB]">
+                      <Calendar className="size-4 text-[#10B981]" />
+                      <span>{selectedDate}</span>
+                    </div>
+                    <span className="text-[11px] text-[#06B6D4] font-medium cursor-pointer">Cambiar</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setBookingMode("simple")}
+                      className={`h-9 rounded-md text-xs font-medium border transition-colors ${
+                        bookingMode === "simple"
+                          ? "bg-[#10B981] text-[#052E16] border-[#10B981] font-semibold"
+                          : "bg-[#0E0E0E] text-[#9CA3AF] border-[#262626] hover:bg-[#1C1C1C]"
+                      }`}
+                    >
+                      Turno Simple
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBookingMode("mensual")}
+                      className={`h-9 rounded-md text-xs font-medium border transition-colors ${
+                        bookingMode === "mensual"
+                          ? "bg-[#10B981] text-[#052E16] border-[#10B981] font-semibold"
+                          : "bg-[#0E0E0E] text-[#9CA3AF] border-[#262626] hover:bg-[#1C1C1C]"
+                      }`}
+                    >
+                      Turno Fijo Mensual
+                    </button>
+                  </div>
                 </div>
-              )}
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Cancha</label>
-                  <select
-                    value={newCourtId}
-                    onChange={(e) => {
-                      setNewCourtId(e.target.value);
-                      const c = courts.find((x) => x._id === e.target.value);
-                      if (c) setNewTotalPrice(String(c.pricePerHour));
-                    }}
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
-                  >
-                    {courts.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.name} (${c.pricePerHour}/h)
-                      </option>
-                    ))}
-                  </select>
+                {/* 2. SELECCIÓN DE CANCHA */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                      Selección de Cancha
+                    </label>
+                    <span className="text-[11px] text-[#9CA3AF]">{courts.length} canchas disponibles</span>
+                  </div>
+                  <div className="space-y-2">
+                    {courts.map((court) => {
+                      const isSelected = newCourtId === court._id;
+                      return (
+                        <div
+                          key={court._id}
+                          onClick={() => {
+                            setNewCourtId(court._id);
+                            setNewTotalPrice(String(court.pricePerHour));
+                          }}
+                          className={`rounded-lg border p-3.5 flex items-center justify-between cursor-pointer transition-all ${
+                            isSelected
+                              ? "border-[#10B981] bg-[#1C1C1C] shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+                              : "border-[#262626] bg-[#0E0E0E] hover:bg-[#1A1A1A]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`size-8 rounded-md flex items-center justify-center ${isSelected ? "bg-[#10B981]/20 text-[#34D399]" : "bg-[#141414] text-[#6B7280]"}`}>
+                              <Check className={`size-4 ${isSelected ? "opacity-100" : "opacity-0"}`} />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-xs font-semibold text-[#F9FAFB]">{court.name}</h4>
+                                {isSelected && (
+                                  <span className="text-[9px] font-mono font-bold bg-[#10B981]/20 text-[#34D399] px-1.5 py-0.5 rounded">
+                                    SELECCIONADA
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#9CA3AF] capitalize">{court.type} • {court.surface}</p>
+                            </div>
+                          </div>
+                          <div className="text-right font-mono">
+                            <span className="text-xs font-bold text-[#F9FAFB]">${court.pricePerHour.toLocaleString("es-AR")}</span>
+                            <span className="text-[10px] text-[#6B7280] block">/ hora</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Fecha</label>
-                  <input
-                    type="date"
-                    value={selectedDate}
-                    disabled
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#9CA3AF] cursor-not-allowed"
-                  />
+                {/* 3. HORARIO Y DURACIÓN */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                      Horario y Duración
+                    </label>
+                    <div className="flex items-center gap-1 bg-[#0E0E0E] p-0.5 rounded border border-[#262626]">
+                      <button
+                        type="button"
+                        onClick={() => setDurationMode("60")}
+                        className={`px-2 py-0.5 rounded text-[10px] font-mono ${durationMode === "60" ? "bg-[#1C1C1C] text-[#22D3EE]" : "text-[#6B7280]"}`}
+                      >
+                        60 min
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDurationMode("90")}
+                        className={`px-2 py-0.5 rounded text-[10px] font-mono ${durationMode === "90" ? "bg-[#1C1C1C] text-[#22D3EE]" : "text-[#6B7280]"}`}
+                      >
+                        90 min
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-[#6B7280]">Hora Inicio</label>
+                      <select
+                        value={newStartTime}
+                        onChange={(e) => {
+                          setNewStartTime(e.target.value);
+                          const nextH = `${String(Number(e.target.value.split(":")[0]) + 1).padStart(2, "0")}:00`;
+                          setNewEndTime(nextH);
+                        }}
+                        className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                      >
+                        {HOURS_SLOTS.map((h) => (
+                          <option key={h} value={h}>{h}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-[#6B7280]">Hora Fin</label>
+                      <input
+                        type="text"
+                        value={newEndTime}
+                        disabled
+                        className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#6B7280] font-mono cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. CLIENTE / CAPITÁN */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                    Cliente / Capitán
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Nombre del cliente"
+                      value={newClientName}
+                      onChange={(e) => setNewClientName(e.target.value)}
+                      className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Teléfono (ej. 1122334455)"
+                      value={newClientPhone}
+                      onChange={(e) => setNewClientPhone(e.target.value)}
+                      className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none font-mono"
+                    />
+                  </div>
+                </div>
+
+                {/* 5. PRECIOS Y PAGOS */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-[#6B7280]">Total ($)</label>
+                    <input
+                      type="number"
+                      required
+                      value={newTotalPrice}
+                      onChange={(e) => setNewTotalPrice(e.target.value)}
+                      className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-[#6B7280]">Seña ($)</label>
+                    <input
+                      type="number"
+                      value={newDepositAmount}
+                      onChange={(e) => setNewDepositAmount(e.target.value)}
+                      className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-[#6B7280]">Pago</label>
+                    <select
+                      value={newPaymentStatus}
+                      onChange={(e) => setNewPaymentStatus(e.target.value as any)}
+                      className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-2 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
+                    >
+                      <option value="pending">Pendiente</option>
+                      <option value="deposit_paid">Seña</option>
+                      <option value="fully_paid">Pagado</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Hora Inicio</label>
-                  <select
-                    value={newStartTime}
-                    onChange={(e) => {
-                      setNewStartTime(e.target.value);
-                      const nextH = `${String(Number(e.target.value.split(":")[0]) + 1).padStart(2, "0")}:00`;
-                      setNewEndTime(nextH);
-                    }}
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none font-mono"
-                  >
-                    {HOURS_SLOTS.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Hora Fin</label>
-                  <input
-                    type="text"
-                    value={newEndTime}
-                    disabled
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#9CA3AF] font-mono cursor-not-allowed"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Nombre del Cliente</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej. Juan Pérez"
-                    value={newClientName}
-                    onChange={(e) => setNewClientName(e.target.value)}
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Teléfono</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej. 1122334455"
-                    value={newClientPhone}
-                    onChange={(e) => setNewClientPhone(e.target.value)}
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Precio Total ($)</label>
-                  <input
-                    type="number"
-                    required
-                    value={newTotalPrice}
-                    onChange={(e) => setNewTotalPrice(e.target.value)}
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Seña / Depósito</label>
-                  <input
-                    type="number"
-                    value={newDepositAmount}
-                    onChange={(e) => setNewDepositAmount(e.target.value)}
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#9CA3AF]">Estado de Pago</label>
-                  <select
-                    value={newPaymentStatus}
-                    onChange={(e) => setNewPaymentStatus(e.target.value as any)}
-                    className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
-                  >
-                    <option value="pending">Pendiente</option>
-                    <option value="deposit_paid">Seña Pagada</option>
-                    <option value="fully_paid">Pagado 100%</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#9CA3AF]">Notas u Observaciones (Opcional)</label>
-                <input
-                  type="text"
-                  placeholder="Ej. Torneo cuadrangular, requiere pecheras"
-                  value={newNotes}
-                  onChange={(e) => setNewNotes(e.target.value)}
-                  className="w-full h-10 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-[#262626]">
+              {/* Drawer Footer Actions */}
+              <div className="flex items-center gap-3 pt-6 border-t border-[#262626] mt-4">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-md border border-[#262626] text-xs font-medium text-[#9CA3AF] hover:bg-[#141414]"
+                  className="flex-1 h-10 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:bg-[#1C1C1C] hover:text-white transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="px-4 py-2 rounded-md bg-[#10B981] text-xs font-semibold text-[#052E16] hover:bg-[#34D399] disabled:opacity-50"
+                  className="flex-1 h-10 rounded-md bg-[#10B981] text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-all flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(16,185,129,0.3)] disabled:opacity-50"
                 >
-                  {isPending ? "Guardando..." : "Confirmar Reserva"}
+                  <Check className="size-4" />
+                  <span>{isPending ? "Guardando..." : "Confirmar Turno"}</span>
                 </button>
               </div>
             </form>
