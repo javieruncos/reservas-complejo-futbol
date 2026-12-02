@@ -136,23 +136,6 @@ export default function DashboardClient({
           onOpenCreate={openNewBookingModal}
           onSelectBooking={setSelectedBookingDetail}
         />
-
-        {/* 5. CLUSTER OPERATIONAL FOOTER */}
-        <footer className="h-10 border-t border-[#262626] bg-[#0E0E0E] px-6 flex items-center justify-between text-[11px] font-mono text-[#9CA3AF] shrink-0">
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5 text-[#10B981]">
-              <span className="size-2 rounded-full bg-[#10B981] animate-pulse" />
-              CLUSTER SUR OPERACIONAL
-            </span>
-            <span className="text-[#4B5563]">|</span>
-            <span>LATENCIA: 14ms</span>
-          </div>
-          <div className="hidden md:flex items-center gap-4">
-            <span>TECLADO: [N] NUEVA • [T] HOY</span>
-            <span className="text-[#4B5563]">|</span>
-            <span>Sintético Pro v3.2.0-prod</span>
-          </div>
-        </footer>
       </div>
 
       {/* HISTORY MODAL (CANCELLED BOOKINGS) */}
