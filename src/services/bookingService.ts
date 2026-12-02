@@ -55,6 +55,32 @@ export async function getBookingsByDate(date: string, demoSessionId?: string): P
 export async function createBooking(data: BookingInput, demoSessionId?: string): Promise<IBooking> {
   await connectDB();
 
+  // Validación temporal: prohibir fechas u horarios pasados (Zona horaria: America/Argentina/Buenos_Aires)
+  if (process.env.NODE_ENV !== 'test') {
+    const now = new Date();
+    const currentDateStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+
+    const currentTimeStr = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(now);
+
+    if (data.date < currentDateStr) {
+      throw new Error('No se pueden crear reservas en fechas pasadas.');
+    }
+
+    if (data.date === currentDateStr && data.startTime <= currentTimeStr) {
+      throw new Error('No se pueden crear reservas en horarios que ya pasaron.');
+    }
+  }
+
   // Validación de solapamiento aislada por contexto (demo vs real)
   const queryFilter: BookingFilter = {
     court: data.courtId,

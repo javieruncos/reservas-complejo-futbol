@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { Calendar, Check } from "lucide-react";
 import { HOURS_SLOTS, getNextHour } from "@/lib/dashboard";
 import type { BookingFormController } from "@/hooks/useBookingForm";
@@ -21,6 +21,74 @@ export default function BookingDrawer({
   onSubmit,
   onClose,
 }: BookingDrawerProps) {
+  const [currentDateTime, setCurrentDateTime] = useState(() => {
+    const now = new Date();
+    const currentDateStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+    const currentTimeStr = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(now);
+    return { currentDateStr, currentTimeStr };
+  });
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      const currentDateStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(now);
+      const currentTimeStr = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(now);
+      setCurrentDateTime({ currentDateStr, currentTimeStr });
+    };
+
+    const timer = setInterval(updateTime, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const isPastDate = selectedDate < currentDateTime.currentDateStr;
+  const isToday = selectedDate === currentDateTime.currentDateStr;
+
+  const availableSlots = HOURS_SLOTS.filter((h) => {
+    if (isPastDate) return false;
+    if (isToday) {
+      return h > currentDateTime.currentTimeStr;
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    if (availableSlots.length > 0 && !availableSlots.includes(form.newStartTime)) {
+      form.setNewStartTime(availableSlots[0]);
+      form.setNewEndTime(getNextHour(availableSlots[0]));
+    }
+  }, [availableSlots, form]);
+
+  const handleFormSubmit = (e: FormEvent) => {
+    if (
+      selectedDate < currentDateTime.currentDateStr ||
+      (selectedDate === currentDateTime.currentDateStr && form.newStartTime <= currentDateTime.currentTimeStr)
+    ) {
+      e.preventDefault();
+      form.setFormError("No se pueden crear reservas en horarios que ya pasaron.");
+      return;
+    }
+    onSubmit(e);
+  };
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end">
       <div className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200">
@@ -48,7 +116,7 @@ export default function BookingDrawer({
           {form.editingBookingId ? "Modificá los datos de la reserva existente" : "Crea un turno puntual o recurrente para el complejo"}
         </p>
 
-        <form onSubmit={onSubmit} className="space-y-6 flex-1 flex flex-col justify-between">
+        <form onSubmit={handleFormSubmit} className="space-y-6 flex-1 flex flex-col justify-between">
           <div className="space-y-5">
             {form.formError && (
               <div className="p-3 rounded-md bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#FDA4AF]">
@@ -178,11 +246,18 @@ export default function BookingDrawer({
                       const nextH = getNextHour(e.target.value);
                       form.setNewEndTime(nextH);
                     }}
-                    className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                    disabled={isPastDate || availableSlots.length === 0}
+                    className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none disabled:opacity-50"
                   >
-                    {HOURS_SLOTS.map((h) => (
-                      <option key={h} value={h}>{h}</option>
-                    ))}
+                    {isPastDate ? (
+                      <option value="">Fecha pasada</option>
+                    ) : availableSlots.length === 0 ? (
+                      <option value="">Sin horarios disponibles</option>
+                    ) : (
+                      availableSlots.map((h) => (
+                        <option key={h} value={h}>{h}</option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div className="space-y-1">
