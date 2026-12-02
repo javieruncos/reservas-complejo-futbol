@@ -109,18 +109,24 @@ export function LoginForm() {
         : "";
 
   return (
-    <section aria-labelledby="login-heading" className="p-6 sm:p-10 lg:p-12">
-      <div className="mb-8 space-y-2">
+    <section aria-labelledby="login-heading" className="w-full">
+      <div className="mb-8">
+        <div className="mb-6 flex items-center gap-3">
+          <span className="h-px w-8 bg-[#10B981]" />
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9CA3AF]">
+            Acceso al panel
+          </p>
+        </div>
         <h1
           id="login-heading"
-          className="text-2xl font-semibold tracking-tight text-[#e5e2e1]"
+          className="text-2xl font-semibold tracking-tight text-[#F9FAFB] sm:text-3xl"
         >
           Iniciar sesión
         </h1>
-        <p className="text-sm leading-6 text-[#bbcabf]">
+        <p className="mt-3 text-sm leading-6 text-[#9CA3AF]">
           Introduce el correo y la contraseña de tu cuenta.
         </p>
-        <p className="text-xs leading-5 text-[#bbcabf]">
+        <p className="mt-2 text-xs leading-5 text-[#9CA3AF]">
           Todos los campos son obligatorios.
         </p>
       </div>
@@ -138,7 +144,7 @@ export function LoginForm() {
           <div className="space-y-2">
             <label
               htmlFor="email"
-              className="block text-sm font-medium text-[#e5e2e1]"
+              className="block text-sm font-medium text-[#E5E2E1]"
             >
               Correo electrónico
             </label>
@@ -153,10 +159,10 @@ export function LoginForm() {
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? "email-error" : undefined}
               onChange={() => handleFieldChange("email")}
-              className={`min-h-12 w-full rounded-md border bg-[#0e0e0e] px-4 text-sm text-[#e5e2e1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4edea3] disabled:cursor-not-allowed ${
+              className={`min-h-12 w-full rounded-md border bg-[#0E0E0E] px-4 text-sm text-[#F9FAFB] transition-colors focus-visible:bg-[#0E0E0E] focus-visible:border-[#06B6D4] focus-visible:ring-1 focus-visible:ring-[#06B6D4] focus-visible:outline-none disabled:cursor-not-allowed ${
                 fieldErrors.email
                   ? "border-[#ffb4ab]"
-                  : "border-[#3c4a42]"
+                  : "border-[#262626]"
               }`}
             />
             {fieldErrors.email && (
@@ -169,15 +175,15 @@ export function LoginForm() {
           <div className="space-y-2">
             <label
               htmlFor="password"
-              className="block text-sm font-medium text-[#e5e2e1]"
+              className="block text-sm font-medium text-[#E5E2E1]"
             >
               Contraseña
             </label>
             <div
-              className={`flex min-h-12 rounded-md border bg-[#0e0e0e] focus-within:border-[#4edea3] ${
+              className={`flex min-h-12 rounded-md border bg-[#0E0E0E] transition-colors focus-within:bg-[#0E0E0E] focus-within:border-[#06B6D4] focus-within:ring-1 focus-within:ring-[#06B6D4] ${
                 fieldErrors.password
                   ? "border-[#ffb4ab]"
-                  : "border-[#3c4a42]"
+                  : "border-[#262626]"
               }`}
             >
               <input
@@ -192,7 +198,7 @@ export function LoginForm() {
                   fieldErrors.password ? "password-error" : undefined
                 }
                 onChange={() => handleFieldChange("password")}
-                className="min-w-0 flex-1 rounded-l-md bg-transparent px-4 text-sm text-[#e5e2e1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4edea3] disabled:cursor-not-allowed"
+                className="min-w-0 flex-1 rounded-l-md bg-transparent px-4 text-sm text-[#F9FAFB] focus-visible:outline-none disabled:cursor-not-allowed"
               />
               <button
                 type="button"
@@ -200,7 +206,7 @@ export function LoginForm() {
                 aria-pressed={showPassword}
                 disabled={pendingAction !== null}
                 onClick={() => setShowPassword((isVisible) => !isVisible)}
-                className="min-h-11 min-w-20 rounded-r-md px-3 text-sm font-medium text-[#bbcabf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4edea3] disabled:cursor-not-allowed"
+                className="min-h-11 min-w-20 rounded-r-md px-3 text-sm font-medium text-[#9CA3AF] transition-colors hover:text-[#F9FAFB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] disabled:cursor-not-allowed"
               >
                 {showPassword ? "Ocultar" : "Mostrar"}
               </button>
@@ -229,31 +235,37 @@ export function LoginForm() {
           type="submit"
           disabled={pendingAction !== null}
           aria-busy={pendingAction === "credentials"}
-          className="mt-7 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[#4edea3] px-4 text-sm font-semibold text-[#003824] hover:bg-[#6ffbbe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4edea3] disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-7 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[#10B981] px-4 text-sm font-semibold text-[#052E16] transition-colors hover:bg-[#34D399] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {pendingAction === "credentials" && (
             <span
               aria-hidden="true"
-              className="size-4 animate-spin rounded-full border-2 border-[#003824] border-r-transparent motion-reduce:animate-none"
+              className="size-4 animate-spin rounded-full border-2 border-[#052E16] border-r-transparent motion-reduce:animate-none"
             />
           )}
           Iniciar sesión
         </button>
       </form>
 
-      <div className="my-6 border-t border-[#3c4a42]" />
+      <div className="my-6 flex items-center gap-3">
+        <span className="h-px flex-1 bg-[#262626]" />
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9CA3AF]">
+          Vista previa
+        </span>
+        <span className="h-px flex-1 bg-[#262626]" />
+      </div>
 
       <button
         type="button"
         disabled={pendingAction !== null}
         aria-busy={pendingAction === "preview"}
         onClick={() => authenticate({ isPreview: true }, "preview")}
-        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-[#3c4a42] bg-[#201f1f] px-4 text-sm font-medium text-[#e5e2e1] hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4edea3] disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-[#262626] bg-[#1C1C1C] px-4 text-sm font-medium text-[#E5E2E1] transition-colors hover:border-[#333333] hover:bg-[#2A2A2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pendingAction === "preview" && (
           <span
             aria-hidden="true"
-            className="size-4 animate-spin rounded-full border-2 border-[#e5e2e1] border-r-transparent motion-reduce:animate-none"
+            className="size-4 animate-spin rounded-full border-2 border-[#E5E2E1] border-r-transparent motion-reduce:animate-none"
           />
         )}
         Continuar en vista previa
