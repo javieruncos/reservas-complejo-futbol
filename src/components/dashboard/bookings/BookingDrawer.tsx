@@ -287,9 +287,10 @@ export default function BookingDrawer({
                   className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
                 />
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="tel"
                   required
-                  placeholder="Teléfono (ej. 1122334455)"
+                  placeholder="+54 9 11 2233 4455"
                   value={form.newClientPhone}
                   onChange={(e) => form.setNewClientPhone(e.target.value)}
                   className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none font-mono"

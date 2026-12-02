@@ -6,7 +6,13 @@ export const bookingSchema = z.object({
   startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
   endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
   clientName: z.string().min(2, 'El nombre del cliente es obligatorio'),
-  clientPhone: z.string().min(8, 'Ingresá un teléfono de contacto válido'),
+  clientPhone: z
+    .string()
+    .min(8, 'Ingresá un teléfono de contacto válido')
+    .regex(/^\+?[\d\s\-()]+$/, 'Formato de teléfono inválido')
+    .refine((val) => (val.match(/\d/g) || []).length >= 7, {
+      message: 'El teléfono debe contener al menos 7 dígitos numéricos',
+    }),
   totalPrice: z.number().positive('El precio debe ser mayor a 0'),
   status: z.enum(['confirmed', 'cancelled', 'completed']).default('confirmed'),
   paymentStatus: z.enum(['pending', 'deposit_paid', 'fully_paid']).default('pending'),
