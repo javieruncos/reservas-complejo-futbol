@@ -1,11 +1,78 @@
-export default function Home() {
+import { getCurrentUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { getActiveCourts } from "@/services/courtService";
+import { getBookingsByDate } from "@/services/bookingService";
+import DashboardClient from "./dashboard-client";
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const params = await searchParams;
+  const todayStr = new Date().toISOString().split("T")[0];
+  const date = params.date || todayStr;
+
+  const courts = await getActiveCourts();
+  const bookings = await getBookingsByDate(date, user.demoSessionId);
+
+  const serializedCourts = courts.map((c) => ({
+    _id: c._id.toString(),
+    name: c.name,
+    type: c.type,
+    surface: c.surface,
+    isCovered: c.isCovered,
+    pricePerHour: c.pricePerHour,
+  }));
+
+  const serializedBookings = bookings.map((b) => {
+    const courtVal = b.court as any;
+    let courtObjOrId: string | { _id: string; name: string; type: string; pricePerHour: number } = "";
+
+    if (courtVal && typeof courtVal === "object" && "_id" in courtVal) {
+      courtObjOrId = {
+        _id: courtVal._id.toString(),
+        name: courtVal.name,
+        type: courtVal.type,
+        pricePerHour: courtVal.pricePerHour,
+      };
+    } else if (courtVal) {
+      courtObjOrId = courtVal.toString();
+    }
+
+    return {
+      _id: b._id.toString(),
+      court: courtObjOrId,
+      date: b.date,
+      startTime: b.startTime,
+      endTime: b.endTime,
+      clientName: b.clientName,
+      clientPhone: b.clientPhone,
+      totalPrice: b.totalPrice,
+      depositAmount: b.depositAmount,
+      paymentStatus: b.paymentStatus,
+      status: b.status,
+      notes: b.notes,
+    };
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-       <div>
-        <h1>RESERVA TU CANCHA</h1>
-       </div>
-      </main>
-    </div>
+    <DashboardClient
+      initialCourts={serializedCourts}
+      initialBookings={serializedBookings}
+      initialDate={date}
+      user={{
+        userId: user.userId,
+        email: user.email,
+        role: user.role,
+        demoSessionId: user.demoSessionId,
+      }}
+    />
   );
 }

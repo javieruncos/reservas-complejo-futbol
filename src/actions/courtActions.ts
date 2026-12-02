@@ -1,6 +1,6 @@
 'use server';
 
-import { createCourt, getActiveCourts, updateCourt, desactivateCourt } from '@/services/courtService';
+import { createCourt, getActiveCourts, getAllCourts, updateCourt, desactivateCourt, activateCourt } from '@/services/courtService';
 import { courtSchema, CourtInput } from '@/schemas/court.schema';
 import { getCurrentUser } from '@/lib/auth';
 import { formatZodErrors, getErrorMessage, type ActionResponse } from '@/lib/action-utils';
@@ -33,6 +33,19 @@ export async function getCourtsAction(): Promise<ActionResponse<unknown>> {
     return { success: true, data: JSON.parse(JSON.stringify(courts)) };
   } catch (error) {
     return { success: false, error: getErrorMessage(error, 'Error al listar las canchas.') };
+  }
+}
+
+export async function getAllCourtsAction(): Promise<ActionResponse<unknown>> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: 'No autorizado' };
+  }
+  try {
+    const courts = await getAllCourts();
+    return { success: true, data: JSON.parse(JSON.stringify(courts)) };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al listar todas las canchas.') };
   }
 }
 
@@ -69,5 +82,20 @@ export async function deactivateCourtAction(id: string): Promise<ActionResponse<
     return { success: true, data: JSON.parse(JSON.stringify(deactivated)) };
   } catch (error) {
     return { success: false, error: getErrorMessage(error, 'Error al desactivar la cancha.') };
+  }
+}
+
+export async function activateCourtAction(id: string): Promise<ActionResponse<unknown>> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: 'No autorizado' };
+  }
+
+  try {
+    const activated = await activateCourt(id, user.role);
+    revalidatePath('/admin/courts');
+    return { success: true, data: JSON.parse(JSON.stringify(activated)) };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al activar la cancha.') };
   }
 }

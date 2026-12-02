@@ -216,3 +216,67 @@ export async function reactivateBooking(id: string, demoSessionId?: string): Pro
 
   return reactivated;
 }
+
+export async function updateBooking(id: string, data: BookingInput, demoSessionId?: string): Promise<IBooking> {
+  await connectDB();
+
+  const lookupFilter: BookingFilter = { _id: id };
+  if (demoSessionId) {
+    lookupFilter.demoSessionId = demoSessionId;
+  } else {
+    lookupFilter.demoSessionId = { $exists: false };
+    lookupFilter.isDemoSeed = { $ne: true };
+  }
+
+  const existingBooking = await Booking.findOne(lookupFilter);
+  if (!existingBooking) {
+    throw new Error('No se encontró la reserva o no tenés permisos para modificarla.');
+  }
+
+  const conflictFilter: BookingFilter = {
+    court: data.courtId,
+    date: data.date,
+    _id: { $ne: id },
+    status: { $ne: 'cancelled' },
+    $or: [
+      { startTime: { $lt: data.endTime }, endTime: { $gt: data.startTime } }
+    ]
+  };
+
+  if (demoSessionId) {
+    conflictFilter.demoSessionId = demoSessionId;
+  } else {
+    conflictFilter.demoSessionId = { $exists: false };
+    conflictFilter.isDemoSeed = { $ne: true };
+  }
+
+  const conflictingBooking = await Booking.findOne(conflictFilter);
+  if (conflictingBooking) {
+    throw new Error('Ya existe otra reserva confirmada o activa en ese horario para esta cancha.');
+  }
+
+  const updateData = {
+    court: data.courtId,
+    date: data.date,
+    startTime: data.startTime,
+    endTime: data.endTime,
+    clientName: data.clientName,
+    clientPhone: data.clientPhone,
+    totalPrice: data.totalPrice,
+    depositAmount: data.depositAmount ?? 0,
+    paymentStatus: data.paymentStatus ?? existingBooking.paymentStatus,
+    notes: data.notes,
+  };
+
+  const updatedBooking = await Booking.findOneAndUpdate(
+    lookupFilter,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  ).populate('court', 'name type pricePerHour');
+
+  if (!updatedBooking) {
+    throw new Error('No se pudo actualizar la reserva.');
+  }
+
+  return updatedBooking;
+}

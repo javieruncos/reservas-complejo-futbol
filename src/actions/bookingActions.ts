@@ -6,6 +6,7 @@ import {
   cancelBooking,
   updateBookingStatus,
   reactivateBooking,
+  updateBooking,
 } from '@/services/bookingService';
 import { bookingSchema, BookingInput } from '@/schemas/booking.schema';
 import { getCurrentUser } from '@/lib/auth';
@@ -103,5 +104,28 @@ export async function reactivateBookingAction(id: string): Promise<ActionRespons
     return { success: true, data: JSON.parse(JSON.stringify(reactivated)) };
   } catch (error) {
     return { success: false, error: getErrorMessage(error, 'Error al reactivar la reserva.') };
+  }
+}
+
+export async function updateBookingAction(id: string, formData: BookingInput): Promise<ActionResponse<unknown>> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: 'No autorizado' };
+  }
+
+  const demoSessionId = user.role === 'preview' ? user.demoSessionId : undefined;
+
+  const result = bookingSchema.safeParse(formData);
+
+  if (!result.success) {
+    return { success: false, error: formatZodErrors(result.error.issues) };
+  }
+
+  try {
+    const updated = await updateBooking(id, result.data, demoSessionId);
+    revalidatePath('/admin/agenda');
+    return { success: true, data: JSON.parse(JSON.stringify(updated)) };
+  } catch (error) {
+    return { success: false, error: getErrorMessage(error, 'Error al actualizar la reserva.') };
   }
 }

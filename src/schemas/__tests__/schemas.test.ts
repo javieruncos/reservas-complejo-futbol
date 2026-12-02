@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { bookingSchema } from '@/schemas/booking.schema';
 import { courtSchema } from '@/schemas/court.schema';
 import { userSchema } from '@/schemas/user.schema';
+import { loginSchema } from '@/schemas/login.schema';
 
 const validBooking = {
   courtId: 'court_1',
@@ -154,5 +155,49 @@ describe('userSchema', () => {
   it('rechaza un rol inválido', () => {
     const result = userSchema.safeParse({ ...validUser, role: 'superadmin' });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('loginSchema', () => {
+  it('acepta un correo válido y una contraseña no vacía', () => {
+    const result = loginSchema.safeParse({
+      email: 'staff@test.com',
+      password: 'secret',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('recorta espacios del correo antes de validarlo', () => {
+    const result = loginSchema.safeParse({
+      email: '  staff@test.com  ',
+      password: 'secret',
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) throw new Error('Se esperaba un inicio de sesión válido');
+    expect(result.data.email).toBe('staff@test.com');
+  });
+
+  it('rechaza un correo inválido', () => {
+    const result = loginSchema.safeParse({
+      email: 'correo-inválido',
+      password: 'secret',
+    });
+    expect(result.success).toBe(false);
+    if (result.success) throw new Error('Se esperaba un error de email');
+    expect(result.error.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: ['email'] })])
+    );
+  });
+
+  it('rechaza una contraseña vacía', () => {
+    const result = loginSchema.safeParse({
+      email: 'staff@test.com',
+      password: '',
+    });
+    expect(result.success).toBe(false);
+    if (result.success) throw new Error('Se esperaba un error de contraseña');
+    expect(result.error.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: ['password'] })])
+    );
   });
 });

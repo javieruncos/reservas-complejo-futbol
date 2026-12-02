@@ -1,0 +1,92 @@
+import { User } from "lucide-react";
+import type { Booking, Court } from "@/types/dashboard";
+
+interface ScheduleSlotProps {
+  booking: Booking | undefined;
+  court: Court;
+  timeSlot: string;
+  nextHour: string;
+  searchQuery: string;
+  onOpenCreate: (courtId: string, startTime: string, endTime: string, price: number) => void;
+  onSelectBooking: (booking: Booking) => void;
+}
+
+export default function ScheduleSlot({
+  booking,
+  court,
+  timeSlot,
+  nextHour,
+  searchQuery,
+  onOpenCreate,
+  onSelectBooking,
+}: ScheduleSlotProps) {
+  const matchesSearch =
+    !searchQuery ||
+    (booking &&
+      booking.clientName.toLowerCase().includes(searchQuery.toLowerCase()));
+
+  if (booking && !matchesSearch) {
+    return (
+      <div className="rounded-lg border border-[#262626] bg-[#141414]/50 p-4 opacity-30 flex items-center justify-center">
+        <span className="text-xs text-[#9CA3AF]">Oculto por búsqueda</span>
+      </div>
+    );
+  }
+
+  if (booking) {
+    const isPaid = booking.paymentStatus === "fully_paid";
+    const borderColor = isPaid ? "border-l-[#10B981]" : "border-l-[#F59E0B]";
+
+    return (
+      <div
+        onClick={() => onSelectBooking(booking)}
+        className={`rounded-lg border border-[#262626] bg-[#141414] p-4 border-l-4 ${borderColor} hover:bg-[#1C1C1C] transition-colors cursor-pointer flex flex-col justify-between shadow-sm`}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-1.5">
+            <h4 className="text-sm font-semibold text-[#F9FAFB] truncate">
+              {booking.clientName}
+            </h4>
+            <span
+              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border uppercase ${
+                isPaid
+                  ? "bg-[#10B981]/10 text-[#34D399] border-[#10B981]/30"
+                  : "bg-[#F59E0B]/10 text-[#FBBF24] border-[#F59E0B]/30"
+              }`}
+            >
+              {isPaid ? "Pagado 100%" : "Seña Pendiente"}
+            </span>
+          </div>
+          <p className="text-xs text-[#9CA3AF] flex items-center gap-1.5">
+            <User className="size-3 text-[#4B5563]" />
+            <span>Tel: {booking.clientPhone}</span>
+          </p>
+          {booking.notes && (
+            <p className="text-[11px] text-[#9CA3AF] mt-1 italic truncate">
+              {booking.notes}
+            </p>
+          )}
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-[#262626] flex items-center justify-between text-xs font-mono">
+          <span className="text-[#9CA3AF]">
+            {booking.startTime} - {booking.endTime}
+          </span>
+          <span className="font-bold text-[#F9FAFB]">
+            ${booking.totalPrice.toLocaleString("es-AR")}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // Empty slot - Available (cancelled bookings do not block or show here)
+  return (
+    <div
+      onClick={() => onOpenCreate(court._id, timeSlot, nextHour, court.pricePerHour)}
+      className="rounded-lg border border-dashed border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center text-xs text-[#4B5563] hover:border-[#06B6D4] hover:text-[#06B6D4] hover:bg-[#141414] transition-all cursor-pointer group"
+    >
+      <span className="group-hover:scale-105 transition-transform">Disponible (+ Reservar)</span>
+    </div>
+  );
+}

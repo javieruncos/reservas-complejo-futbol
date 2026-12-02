@@ -1,0 +1,283 @@
+import type { FormEvent } from "react";
+import { Calendar, Check } from "lucide-react";
+import { HOURS_SLOTS, getNextHour } from "@/lib/dashboard";
+import type { BookingFormController } from "@/hooks/useBookingForm";
+import type { Court } from "@/types/dashboard";
+
+interface BookingDrawerProps {
+  form: BookingFormController;
+  courts: Court[];
+  selectedDate: string;
+  isPending: boolean;
+  onSubmit: (e: FormEvent) => void;
+  onClose: () => void;
+}
+
+export default function BookingDrawer({
+  form,
+  courts,
+  selectedDate,
+  isPending,
+  onSubmit,
+  onClose,
+}: BookingDrawerProps) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end">
+      <div className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200">
+        {/* Drawer Header */}
+        <div className="flex items-center justify-between border-b border-[#262626] pb-4">
+          <div className="flex items-center gap-3">
+            <h3 className="text-base font-semibold text-[#F9FAFB]">
+              {form.editingBookingId ? "Editar Reserva" : "Nueva Reserva"}
+            </h3>
+            <span className="text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#34D399] px-2 py-0.5 rounded border border-[#10B981]/30">
+              {form.editingBookingId ? "MODO EDICIÓN" : "SLOT RÁPIDO"}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-[#6B7280] bg-[#1C1C1C] px-1.5 py-0.5 rounded border border-[#262626]">ESC</span>
+            <button
+              onClick={onClose}
+              className="size-8 rounded-lg bg-[#1C1C1C] border border-[#262626] text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A] flex items-center justify-center transition-colors"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+        <p className="text-xs text-[#9CA3AF] -mt-4">
+          {form.editingBookingId ? "Modificá los datos de la reserva existente" : "Crea un turno puntual o recurrente para el complejo"}
+        </p>
+
+        <form onSubmit={onSubmit} className="space-y-6 flex-1 flex flex-col justify-between">
+          <div className="space-y-5">
+            {form.formError && (
+              <div className="p-3 rounded-md bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#FDA4AF]">
+                {form.formError}
+              </div>
+            )}
+
+            {/* 1. FECHA Y MODALIDAD */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                Fecha y Modalidad
+              </label>
+              <div className="flex items-center justify-between rounded-md border border-[#262626] bg-[#0E0E0E] px-3 py-2.5 text-xs">
+                <div className="flex items-center gap-2 text-[#F9FAFB]">
+                  <Calendar className="size-4 text-[#10B981]" />
+                  <span>{selectedDate}</span>
+                </div>
+                <span className="text-[11px] text-[#06B6D4] font-medium cursor-pointer">Cambiar</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => form.setBookingMode("simple")}
+                  className={`h-9 rounded-md text-xs font-medium border transition-colors ${
+                    form.bookingMode === "simple"
+                      ? "bg-[#10B981] text-[#052E16] border-[#10B981] font-semibold"
+                      : "bg-[#0E0E0E] text-[#9CA3AF] border-[#262626] hover:bg-[#1C1C1C]"
+                  }`}
+                >
+                  Turno Simple
+                </button>
+                <button
+                  type="button"
+                  onClick={() => form.setBookingMode("mensual")}
+                  className={`h-9 rounded-md text-xs font-medium border transition-colors ${
+                    form.bookingMode === "mensual"
+                      ? "bg-[#10B981] text-[#052E16] border-[#10B981] font-semibold"
+                      : "bg-[#0E0E0E] text-[#9CA3AF] border-[#262626] hover:bg-[#1C1C1C]"
+                  }`}
+                >
+                  Turno Fijo Mensual
+                </button>
+              </div>
+            </div>
+
+            {/* 2. SELECCIÓN DE CANCHA */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                  Selección de Cancha
+                </label>
+                <span className="text-[11px] text-[#9CA3AF]">{courts.length} canchas disponibles</span>
+              </div>
+              <div className="space-y-2">
+                {courts.map((court) => {
+                  const isSelected = form.newCourtId === court._id;
+                  return (
+                    <div
+                      key={court._id}
+                      onClick={() => {
+                        form.setNewCourtId(court._id);
+                        form.setNewTotalPrice(String(court.pricePerHour));
+                      }}
+                      className={`rounded-lg border p-3.5 flex items-center justify-between cursor-pointer transition-all ${
+                        isSelected
+                          ? "border-[#10B981] bg-[#1C1C1C] shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+                          : "border-[#262626] bg-[#0E0E0E] hover:bg-[#1A1A1A]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`size-8 rounded-md flex items-center justify-center ${isSelected ? "bg-[#10B981]/20 text-[#34D399]" : "bg-[#141414] text-[#6B7280]"}`}>
+                          <Check className={`size-4 ${isSelected ? "opacity-100" : "opacity-0"}`} />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-xs font-semibold text-[#F9FAFB]">{court.name}</h4>
+                            {isSelected && (
+                              <span className="text-[9px] font-mono font-bold bg-[#10B981]/20 text-[#34D399] px-1.5 py-0.5 rounded">
+                                SELECCIONADA
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#9CA3AF] capitalize">{court.type} • {court.surface}</p>
+                        </div>
+                      </div>
+                      <div className="text-right font-mono">
+                        <span className="text-xs font-bold text-[#F9FAFB]">${court.pricePerHour.toLocaleString("es-AR")}</span>
+                        <span className="text-[10px] text-[#6B7280] block">/ hora</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. HORARIO Y DURACIÓN */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                  Horario y Duración
+                </label>
+                <div className="flex items-center gap-1 bg-[#0E0E0E] p-0.5 rounded border border-[#262626]">
+                  <button
+                    type="button"
+                    onClick={() => form.setDurationMode("60")}
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono ${form.durationMode === "60" ? "bg-[#1C1C1C] text-[#22D3EE]" : "text-[#6B7280]"}`}
+                  >
+                    60 min
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => form.setDurationMode("90")}
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono ${form.durationMode === "90" ? "bg-[#1C1C1C] text-[#22D3EE]" : "text-[#6B7280]"}`}
+                  >
+                    90 min
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[10px] text-[#6B7280]">Hora Inicio</label>
+                  <select
+                    value={form.newStartTime}
+                    onChange={(e) => {
+                      form.setNewStartTime(e.target.value);
+                      const nextH = getNextHour(e.target.value);
+                      form.setNewEndTime(nextH);
+                    }}
+                    className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                  >
+                    {HOURS_SLOTS.map((h) => (
+                      <option key={h} value={h}>{h}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] text-[#6B7280]">Hora Fin</label>
+                  <input
+                    type="text"
+                    value={form.newEndTime}
+                    disabled
+                    className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#6B7280] font-mono cursor-not-allowed"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 4. CLIENTE / CAPITÁN */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                Cliente / Capitán
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Nombre del cliente"
+                  value={form.newClientName}
+                  onChange={(e) => form.setNewClientName(e.target.value)}
+                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Teléfono (ej. 1122334455)"
+                  value={form.newClientPhone}
+                  onChange={(e) => form.setNewClientPhone(e.target.value)}
+                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none font-mono"
+                />
+              </div>
+            </div>
+
+            {/* 5. PRECIOS Y PAGOS */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="text-[10px] text-[#6B7280]">Total ($)</label>
+                <input
+                  type="number"
+                  required
+                  value={form.newTotalPrice}
+                  onChange={(e) => form.setNewTotalPrice(e.target.value)}
+                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] text-[#6B7280]">Seña ($)</label>
+                <input
+                  type="number"
+                  value={form.newDepositAmount}
+                  onChange={(e) => form.setNewDepositAmount(e.target.value)}
+                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] text-[#6B7280]">Pago</label>
+                <select
+                  value={form.newPaymentStatus}
+                  onChange={(e) => form.setNewPaymentStatus(e.target.value as any)}
+                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-2 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
+                >
+                  <option value="pending">Pendiente</option>
+                  <option value="deposit_paid">Seña</option>
+                  <option value="fully_paid">Pagado</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Drawer Footer Actions */}
+          <div className="flex items-center gap-3 pt-6 border-t border-[#262626] mt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 h-10 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:bg-[#1C1C1C] hover:text-white transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="flex-1 h-10 rounded-md bg-[#10B981] text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-all flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(16,185,129,0.3)] disabled:opacity-50"
+            >
+              <Check className="size-4" />
+              <span>{isPending ? "Guardando..." : form.editingBookingId ? "Guardar Cambios" : "Confirmar Turno"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

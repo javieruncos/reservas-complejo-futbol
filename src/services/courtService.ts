@@ -15,6 +15,12 @@ export const getActiveCourts = async (): Promise<ICourt[]> => {
   return courts;
 };
 
+export const getAllCourts = async (): Promise<ICourt[]> => {
+  await connectDB();
+  const courts = await Court.find({}).sort({ name: 1 });
+  return courts;
+};
+
 export const createCourt = async (data: CourtInput, userRole?: string): Promise<ICourt> => {
   assertCanModify(userRole);
   await connectDB();
@@ -47,6 +53,23 @@ export const desactivateCourt = async (id: string, userRole?: string): Promise<I
   const court = await Court.findByIdAndUpdate(
     id,
     { $set: { isActive: false } },
+    { new: true }
+  );
+
+  if (!court) {
+    throw new Error('No se encontró la cancha especificada.');
+  }
+
+  return court;
+};
+
+export const activateCourt = async (id: string, userRole?: string): Promise<ICourt> => {
+  assertCanModify(userRole);
+  await connectDB();
+
+  const court = await Court.findByIdAndUpdate(
+    id,
+    { $set: { isActive: true } },
     { new: true }
   );
 
