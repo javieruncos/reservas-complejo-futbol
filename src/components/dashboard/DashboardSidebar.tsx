@@ -37,13 +37,6 @@ export default function DashboardSidebar({ user }: DashboardSidebarProps) {
           >
             <Users className="size-5" />
           </button>
-          <button
-            title="Administración"
-            onClick={() => window.location.href = "/admin"}
-            className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
-          >
-            <ShieldAlert className="size-5" />
-          </button>
         </nav>
       </div>
 
