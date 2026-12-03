@@ -9,7 +9,7 @@ import type {
   Court,
   DashboardClientProps,
 } from "@/types/dashboard";
-import { HOURS_SLOTS } from "@/lib/dashboard";
+import { HOURS_SLOTS, getBookingCourtId } from "@/lib/dashboard";
 import useBookingActions from "@/hooks/useBookingActions";
 import useBookingForm from "@/hooks/useBookingForm";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
@@ -80,6 +80,24 @@ export default function DashboardClient({
   const occupancyRate = totalSlots > 0 ? Math.round((occupiedSlots / totalSlots) * 100) : 0;
   const totalRevenue = activeBookings.reduce((acc, b) => acc + (b.totalPrice || 0), 0);
 
+  const query = searchQuery.trim().toLowerCase();
+  const matchingBookings = activeBookings.filter((b) => {
+    const courtId = getBookingCourtId(b);
+    const court = courts.find((c) => c._id === courtId);
+    if (
+      filterType !== "Todas" &&
+      court &&
+      !court.type.toLowerCase().includes(filterType.toLowerCase())
+    ) {
+      return false;
+    }
+    if (!query) return true;
+    const name = (b.clientName || "").toLowerCase();
+    const phone = (b.clientPhone || "").toLowerCase();
+    return name.includes(query) || phone.includes(query);
+  });
+  const matchingCount = matchingBookings.length;
+
   // Handle create or update booking
   async function handleCreateOrUpdateBooking(e: React.FormEvent) {
     e.preventDefault();
@@ -104,6 +122,7 @@ export default function DashboardClient({
           cancelledCount={cancelledBookings.length}
           searchQuery={searchQuery}
           filterType={filterType}
+          matchingCount={matchingCount}
           onPrevDay={() => handleDateChange(-1)}
           onNextDay={() => handleDateChange(1)}
           onToday={() => {
@@ -113,6 +132,7 @@ export default function DashboardClient({
           }}
           onFilterChange={setFilterType}
           onSearchChange={setSearchQuery}
+          onClearSearch={() => setSearchQuery("")}
           onOpenHistory={() => setIsHistoryModalOpen(true)}
           onNewBooking={() => openNewBookingModal()}
         />
@@ -133,6 +153,7 @@ export default function DashboardClient({
           courts={filteredCourts}
           activeBookings={activeBookings}
           searchQuery={searchQuery}
+          matchingCount={matchingCount}
           onOpenCreate={openNewBookingModal}
           onSelectBooking={setSelectedBookingDetail}
         />
