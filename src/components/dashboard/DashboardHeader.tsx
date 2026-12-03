@@ -122,12 +122,6 @@ export default function DashboardHeader({
             </button>
           )}
         </div>
-        {searchQuery.trim() !== "" && (
-          <span className="hidden xl:inline-block text-xs font-mono text-[#06B6D4] bg-[#06B6D4]/10 px-2 py-1 rounded border border-[#06B6D4]/20 whitespace-nowrap">
-            {matchingCount} res.
-          </span>
-        )}
-
         <button
           onClick={onOpenHistory}
           className="relative inline-flex items-center gap-1.5 rounded-md border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors"
