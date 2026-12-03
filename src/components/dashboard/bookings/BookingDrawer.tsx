@@ -1,8 +1,9 @@
-import type { FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { Calendar, Check } from "lucide-react";
 import { HOURS_SLOTS, getNextHour } from "@/lib/dashboard";
+import { bookingSchema } from "@/schemas/booking.schema";
 import type { BookingFormController } from "@/hooks/useBookingForm";
-import type { Court } from "@/types/dashboard";
+import type { Court, PaymentStatus } from "@/types/dashboard";
 
 interface BookingDrawerProps {
   form: BookingFormController;
@@ -21,9 +22,169 @@ export default function BookingDrawer({
   onSubmit,
   onClose,
 }: BookingDrawerProps) {
+  const [currentDateTime, setCurrentDateTime] = useState(() => {
+    const now = new Date();
+    const currentDateStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+    const currentTimeStr = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(now);
+    return { currentDateStr, currentTimeStr };
+  });
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const drawerContainerRef = useRef<HTMLDivElement>(null);
+  const courtSectionRef = useRef<HTMLDivElement>(null);
+  const timeSectionRef = useRef<HTMLDivElement>(null);
+  const clientNameRef = useRef<HTMLInputElement>(null);
+  const clientPhoneRef = useRef<HTMLInputElement>(null);
+  const totalPriceRef = useRef<HTMLInputElement>(null);
+  const depositAmountRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      const currentDateStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(now);
+      const currentTimeStr = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(now);
+      setCurrentDateTime({ currentDateStr, currentTimeStr });
+    };
+
+    const timer = setInterval(updateTime, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const isPastDate = selectedDate < currentDateTime.currentDateStr;
+  const isToday = selectedDate === currentDateTime.currentDateStr;
+
+  const availableSlots = HOURS_SLOTS.filter((h) => {
+    if (isPastDate) return false;
+    if (isToday) {
+      return h > currentDateTime.currentTimeStr;
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    if (availableSlots.length > 0 && !availableSlots.includes(form.newStartTime)) {
+      form.setNewStartTime(availableSlots[0]);
+      form.setNewEndTime(getNextHour(availableSlots[0]));
+    }
+  }, [availableSlots, form]);
+
+  const handleFieldChange = (fieldName: string, updater: (val: string) => void, val: string) => {
+    updater(val);
+    const currentPayload = {
+      courtId: fieldName === 'courtId' ? val : form.newCourtId,
+      date: selectedDate,
+      startTime: fieldName === 'startTime' ? val : form.newStartTime,
+      endTime: form.newEndTime,
+      clientName: fieldName === 'clientName' ? val : form.newClientName,
+      clientPhone: fieldName === 'clientPhone' ? val : form.newClientPhone,
+      totalPrice: fieldName === 'totalPrice' ? Number(val) : Number(form.newTotalPrice),
+      depositAmount: fieldName === 'depositAmount' ? Number(val) : Number(form.newDepositAmount),
+      paymentStatus: form.newPaymentStatus,
+      status: 'confirmed' as const,
+      notes: form.newNotes,
+    };
+    const result = bookingSchema.safeParse(currentPayload);
+    const nextErrors = { ...fieldErrors };
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => String(i.path[0]) === fieldName);
+      if (issue) {
+        nextErrors[fieldName] = issue.message;
+      } else {
+        delete nextErrors[fieldName];
+      }
+    } else {
+      delete nextErrors[fieldName];
+    }
+    setFieldErrors(nextErrors);
+    const count = Object.keys(nextErrors).length;
+    if (count === 0) {
+      form.setFormError(null);
+    } else {
+      form.setFormError(`Hay ${count} campo${count > 1 ? 's' : ''} que necesitan corrección. Revisá los datos del formulario.`);
+    }
+  };
+
+  const handleFormSubmit = (e: FormEvent) => {
+    e.preventDefault();
+
+    if (
+      selectedDate < currentDateTime.currentDateStr ||
+      (selectedDate === currentDateTime.currentDateStr && form.newStartTime <= currentDateTime.currentTimeStr)
+    ) {
+      form.setFormError("No se pueden crear reservas en horarios que ya pasaron.");
+      return;
+    }
+
+    const payload = form.buildPayload(selectedDate);
+    const result = bookingSchema.safeParse(payload);
+
+    if (!result.success) {
+      const errors: Record<string, string> = {};
+      for (const issue of result.error.issues) {
+        const path = String(issue.path[0]);
+        if (path && !errors[path]) {
+          errors[path] = issue.message;
+        }
+      }
+
+      setFieldErrors(errors);
+      const invalidFieldsCount = Object.keys(errors).length;
+      form.setFormError(`Hay ${invalidFieldsCount} campo${invalidFieldsCount > 1 ? 's' : ''} que necesitan corrección. Revisá los datos del formulario.`);
+
+      const visualOrder = ['courtId', 'startTime', 'clientName', 'clientPhone', 'totalPrice', 'depositAmount'];
+      const firstInvalidKey = visualOrder.find((k) => errors[k] || (k === 'startTime' && (errors['startTime'] || errors['endTime'])));
+
+      setTimeout(() => {
+        let targetElement: HTMLElement | null = null;
+        if (firstInvalidKey === 'courtId') targetElement = courtSectionRef.current;
+        else if (firstInvalidKey === 'startTime') targetElement = timeSectionRef.current;
+        else if (firstInvalidKey === 'clientName') targetElement = clientNameRef.current;
+        else if (firstInvalidKey === 'clientPhone') targetElement = clientPhoneRef.current;
+        else if (firstInvalidKey === 'totalPrice') targetElement = totalPriceRef.current;
+        else if (firstInvalidKey === 'depositAmount') targetElement = depositAmountRef.current;
+
+        if (targetElement && drawerContainerRef.current) {
+          targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if ('focus' in targetElement && typeof (targetElement as HTMLInputElement).focus === 'function') {
+            (targetElement as HTMLInputElement).focus();
+          }
+        }
+      }, 50);
+
+      return;
+    }
+
+    setFieldErrors({});
+    form.setFormError(null);
+    onSubmit(e);
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end">
-      <div className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200">
+      <div
+        ref={drawerContainerRef}
+        className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200"
+      >
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-[#262626] pb-4">
           <div className="flex items-center gap-3">
@@ -48,10 +209,10 @@ export default function BookingDrawer({
           {form.editingBookingId ? "Modificá los datos de la reserva existente" : "Crea un turno puntual o recurrente para el complejo"}
         </p>
 
-        <form onSubmit={onSubmit} className="space-y-6 flex-1 flex flex-col justify-between">
+        <form onSubmit={handleFormSubmit} className="space-y-6 flex-1 flex flex-col justify-between" noValidate>
           <div className="space-y-5">
             {form.formError && (
-              <div className="p-3 rounded-md bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#FDA4AF]">
+              <div role="alert" aria-live="polite" className="p-3 rounded-md bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#FDA4AF]">
                 {form.formError}
               </div>
             )}
@@ -95,7 +256,7 @@ export default function BookingDrawer({
             </div>
 
             {/* 2. SELECCIÓN DE CANCHA */}
-            <div className="space-y-2">
+            <div className="space-y-2" ref={courtSectionRef}>
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
                   Selección de Cancha
@@ -109,12 +270,15 @@ export default function BookingDrawer({
                     <div
                       key={court._id}
                       onClick={() => {
-                        form.setNewCourtId(court._id);
+                        handleFieldChange("courtId", form.setNewCourtId, court._id);
                         form.setNewTotalPrice(String(court.pricePerHour));
                       }}
+                      aria-invalid={Boolean(fieldErrors.courtId)}
                       className={`rounded-lg border p-3.5 flex items-center justify-between cursor-pointer transition-all ${
                         isSelected
                           ? "border-[#10B981] bg-[#1C1C1C] shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+                          : fieldErrors.courtId
+                          ? "border-[#F43F5E] bg-[#0E0E0E]"
                           : "border-[#262626] bg-[#0E0E0E] hover:bg-[#1A1A1A]"
                       }`}
                     >
@@ -142,10 +306,13 @@ export default function BookingDrawer({
                   );
                 })}
               </div>
+              {fieldErrors.courtId && (
+                <p className="text-xs text-[#FDA4AF] mt-1">{fieldErrors.courtId}</p>
+              )}
             </div>
 
             {/* 3. HORARIO Y DURACIÓN */}
-            <div className="space-y-2">
+            <div className="space-y-2" ref={timeSectionRef}>
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
                   Horario y Duración
@@ -174,15 +341,25 @@ export default function BookingDrawer({
                   <select
                     value={form.newStartTime}
                     onChange={(e) => {
-                      form.setNewStartTime(e.target.value);
+                      handleFieldChange("startTime", form.setNewStartTime, e.target.value);
                       const nextH = getNextHour(e.target.value);
                       form.setNewEndTime(nextH);
                     }}
-                    className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                    disabled={isPastDate || availableSlots.length === 0}
+                    aria-invalid={Boolean(fieldErrors.startTime || fieldErrors.endTime)}
+                    className={`w-full h-9 rounded-md border bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none disabled:opacity-50 ${
+                      fieldErrors.startTime || fieldErrors.endTime ? "border-[#F43F5E]" : "border-[#262626]"
+                    }`}
                   >
-                    {HOURS_SLOTS.map((h) => (
-                      <option key={h} value={h}>{h}</option>
-                    ))}
+                    {isPastDate ? (
+                      <option value="">Fecha pasada</option>
+                    ) : availableSlots.length === 0 ? (
+                      <option value="">Sin horarios disponibles</option>
+                    ) : (
+                      availableSlots.map((h) => (
+                        <option key={h} value={h}>{h}</option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div className="space-y-1">
@@ -195,6 +372,9 @@ export default function BookingDrawer({
                   />
                 </div>
               </div>
+              {(fieldErrors.startTime || fieldErrors.endTime) && (
+                <p className="text-xs text-[#FDA4AF] mt-1">{fieldErrors.startTime || fieldErrors.endTime}</p>
+              )}
             </div>
 
             {/* 4. CLIENTE / CAPITÁN */}
@@ -203,22 +383,43 @@ export default function BookingDrawer({
                 Cliente / Capitán
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  required
-                  placeholder="Nombre del cliente"
-                  value={form.newClientName}
-                  onChange={(e) => form.setNewClientName(e.target.value)}
-                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
-                />
-                <input
-                  type="text"
-                  required
-                  placeholder="Teléfono (ej. 1122334455)"
-                  value={form.newClientPhone}
-                  onChange={(e) => form.setNewClientPhone(e.target.value)}
-                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none font-mono"
-                />
+                <div className="space-y-1">
+                  <input
+                    ref={clientNameRef}
+                    type="text"
+                    required
+                    aria-invalid={Boolean(fieldErrors.clientName)}
+                    aria-describedby={fieldErrors.clientName ? "clientName-error" : undefined}
+                    placeholder="Nombre del cliente"
+                    value={form.newClientName}
+                    onChange={(e) => handleFieldChange("clientName", form.setNewClientName, e.target.value)}
+                    className={`w-full h-9 rounded-md border bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none ${
+                      fieldErrors.clientName ? "border-[#F43F5E]" : "border-[#262626]"
+                    }`}
+                  />
+                  {fieldErrors.clientName && (
+                    <p id="clientName-error" className="text-xs text-[#FDA4AF] mt-1">{fieldErrors.clientName}</p>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <input
+                    ref={clientPhoneRef}
+                    type="tel"
+                    inputMode="tel"
+                    required
+                    aria-invalid={Boolean(fieldErrors.clientPhone)}
+                    aria-describedby={fieldErrors.clientPhone ? "clientPhone-error" : undefined}
+                    placeholder="+54 9 11 2233 4455"
+                    value={form.newClientPhone}
+                    onChange={(e) => handleFieldChange("clientPhone", form.setNewClientPhone, e.target.value)}
+                    className={`w-full h-9 rounded-md border bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none font-mono ${
+                      fieldErrors.clientPhone ? "border-[#F43F5E]" : "border-[#262626]"
+                    }`}
+                  />
+                  {fieldErrors.clientPhone && (
+                    <p id="clientPhone-error" className="text-xs text-[#FDA4AF] mt-1">{fieldErrors.clientPhone}</p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -227,27 +428,43 @@ export default function BookingDrawer({
               <div className="space-y-1">
                 <label className="text-[10px] text-[#6B7280]">Total ($)</label>
                 <input
+                  ref={totalPriceRef}
                   type="number"
                   required
+                  aria-invalid={Boolean(fieldErrors.totalPrice)}
+                  aria-describedby={fieldErrors.totalPrice ? "totalPrice-error" : undefined}
                   value={form.newTotalPrice}
-                  onChange={(e) => form.setNewTotalPrice(e.target.value)}
-                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                  onChange={(e) => handleFieldChange("totalPrice", form.setNewTotalPrice, e.target.value)}
+                  className={`w-full h-9 rounded-md border bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none ${
+                    fieldErrors.totalPrice ? "border-[#F43F5E]" : "border-[#262626]"
+                  }`}
                 />
+                {fieldErrors.totalPrice && (
+                  <p id="totalPrice-error" className="text-xs text-[#FDA4AF] mt-1">{fieldErrors.totalPrice}</p>
+                )}
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] text-[#6B7280]">Seña ($)</label>
                 <input
+                  ref={depositAmountRef}
                   type="number"
+                  aria-invalid={Boolean(fieldErrors.depositAmount)}
+                  aria-describedby={fieldErrors.depositAmount ? "depositAmount-error" : undefined}
                   value={form.newDepositAmount}
-                  onChange={(e) => form.setNewDepositAmount(e.target.value)}
-                  className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none"
+                  onChange={(e) => handleFieldChange("depositAmount", form.setNewDepositAmount, e.target.value)}
+                  className={`w-full h-9 rounded-md border bg-[#0E0E0E] px-3 text-xs text-[#F9FAFB] font-mono focus:border-[#06B6D4] focus:outline-none ${
+                    fieldErrors.depositAmount ? "border-[#F43F5E]" : "border-[#262626]"
+                  }`}
                 />
+                {fieldErrors.depositAmount && (
+                  <p id="depositAmount-error" className="text-xs text-[#FDA4AF] mt-1">{fieldErrors.depositAmount}</p>
+                )}
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] text-[#6B7280]">Pago</label>
                 <select
                   value={form.newPaymentStatus}
-                  onChange={(e) => form.setNewPaymentStatus(e.target.value as any)}
+                  onChange={(e) => handleFieldChange("paymentStatus", (v) => form.setNewPaymentStatus(v as PaymentStatus), e.target.value)}
                   className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] px-2 text-xs text-[#F9FAFB] focus:border-[#06B6D4] focus:outline-none"
                 >
                   <option value="pending">Pendiente</option>
@@ -256,6 +473,9 @@ export default function BookingDrawer({
                 </select>
               </div>
             </div>
+            {fieldErrors.paymentStatus && (
+              <p className="text-xs text-[#FDA4AF] mt-1">{fieldErrors.paymentStatus}</p>
+            )}
           </div>
 
           {/* Drawer Footer Actions */}
