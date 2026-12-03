@@ -1,20 +1,18 @@
+import Link from "next/link";
 import { Calendar, ChevronLeft, ChevronRight, History, Search } from "lucide-react";
 
 interface DashboardHeaderProps {
   selectedDate: string;
   occupancyRate: number;
   totalRevenue: number;
-  cancelledCount: number;
   searchQuery: string;
   filterType: string;
-  matchingCount?: number;
   onPrevDay: () => void;
   onNextDay: () => void;
   onToday: () => void;
   onFilterChange: (filter: string) => void;
   onSearchChange: (value: string) => void;
   onClearSearch?: () => void;
-  onOpenHistory: () => void;
   onNewBooking: () => void;
 }
 
@@ -22,17 +20,14 @@ export default function DashboardHeader({
   selectedDate,
   occupancyRate,
   totalRevenue,
-  cancelledCount,
   searchQuery,
   filterType,
-  matchingCount = 0,
   onPrevDay,
   onNextDay,
   onToday,
   onFilterChange,
   onSearchChange,
   onClearSearch,
-  onOpenHistory,
   onNewBooking,
 }: DashboardHeaderProps) {
   return (
@@ -122,19 +117,14 @@ export default function DashboardHeader({
             </button>
           )}
         </div>
-        <button
-          onClick={onOpenHistory}
-          className="relative inline-flex items-center gap-1.5 rounded-md border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors"
-          title="Historial de cancelados"
+        <Link
+          href="/historial"
+          className="relative inline-flex items-center gap-1.5 rounded-md border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+          title="Historial de reservas"
         >
           <History className="size-4 text-[#F43F5E]" />
           <span className="hidden sm:inline">Historial</span>
-          {cancelledCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-[#F43F5E] text-[10px] font-bold text-white flex items-center justify-center">
-              {cancelledCount}
-            </span>
-          )}
-        </button>
+        </Link>
 
         <button
           onClick={onNewBooking}

@@ -16,7 +16,6 @@ import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import DashboardStatusLegend from "@/components/dashboard/DashboardStatusLegend";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import ScheduleGrid from "@/components/dashboard/schedule/ScheduleGrid";
-import BookingHistoryModal from "@/components/dashboard/bookings/BookingHistoryModal";
 import BookingDetailModal from "@/components/dashboard/bookings/BookingDetailModal";
 import BookingDrawer from "@/components/dashboard/bookings/BookingDrawer";
 
@@ -32,20 +31,17 @@ export default function DashboardClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState<string>("Todas");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [selectedBookingDetail, setSelectedBookingDetail] = useState<Booking | null>(null);
 
   const form = useBookingForm({ initialCourtId: courts[0]?._id || "" });
 
-  const { isPending, save, updateStatus, cancel, reactivate } = useBookingActions({
+  const { isPending, save, updateStatus, cancel } = useBookingActions({
     onBookingSaved: () => {
       setIsModalOpen(false);
       form.resetAfterSave();
     },
     onBookingError: (message) => form.setFormError(message),
   });
-
-  const cancelledBookings = bookings.filter((b) => b.status === "cancelled");
 
   function openNewBookingModal(courtId?: string, startTime?: string, endTime?: string, price?: number) {
     form.openNew(courtId, startTime, endTime, price);
@@ -119,10 +115,8 @@ export default function DashboardClient({
           selectedDate={selectedDate}
           occupancyRate={occupancyRate}
           totalRevenue={totalRevenue}
-          cancelledCount={cancelledBookings.length}
           searchQuery={searchQuery}
           filterType={filterType}
-          matchingCount={matchingCount}
           onPrevDay={() => handleDateChange(-1)}
           onNextDay={() => handleDateChange(1)}
           onToday={() => {
@@ -133,7 +127,6 @@ export default function DashboardClient({
           onFilterChange={setFilterType}
           onSearchChange={setSearchQuery}
           onClearSearch={() => setSearchQuery("")}
-          onOpenHistory={() => setIsHistoryModalOpen(true)}
           onNewBooking={() => openNewBookingModal()}
         />
 
@@ -158,15 +151,6 @@ export default function DashboardClient({
           onSelectBooking={setSelectedBookingDetail}
         />
       </div>
-
-      {/* HISTORY MODAL (CANCELLED BOOKINGS) */}
-      {isHistoryModalOpen && (
-        <BookingHistoryModal
-          bookings={cancelledBookings}
-          onClose={() => setIsHistoryModalOpen(false)}
-          onReactivate={reactivate}
-        />
-      )}
 
       {/* NEW / EDIT BOOKING DRAWER MODAL */}
       {isModalOpen && (

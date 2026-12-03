@@ -24,6 +24,7 @@ vi.mock('@/models/Booking', () => {
 
 import {
   getBookingsByDate,
+  getBookingHistory,
   createBooking,
   updateBookingStatus,
   cancelBooking,
@@ -51,14 +52,15 @@ const bookingDoc = {
   endTime: '11:00',
 };
 
+function createFindChain(result: unknown) {
+  const lean = vi.fn().mockResolvedValue(result);
+  const sort = vi.fn().mockReturnValue({ lean });
+  const populate = vi.fn().mockReturnValue({ sort });
+  return { chain: { populate, sort, lean }, populate, sort, lean };
+}
+
 function findChain(result: unknown) {
-  return {
-    populate: vi.fn().mockReturnValue({
-      sort: vi.fn().mockReturnValue({
-        lean: vi.fn().mockResolvedValue(result),
-      }),
-    }),
-  };
+  return createFindChain(result).chain;
 }
 
 function updateChain(result: unknown) {
@@ -145,6 +147,79 @@ describe('getBookingsByDate - filtros de aislamiento', () => {
       demoSessionId: { $exists: false },
       isDemoSeed: { $ne: true },
     });
+  });
+});
+
+describe('getBookingHistory - consulta global y aislamiento', () => {
+  it('modo preview incluye semillas y la propia sesión', async () => {
+    findMock.mockReturnValue(findChain([]));
+
+    await getBookingHistory('demo_x');
+
+    expect(findMock).toHaveBeenCalledWith({
+      $or: [{ isDemoSeed: true }, { demoSessionId: 'demo_x' }],
+    });
+  });
+
+  it('modo preview no incluye un filtro global que abarque otras sesiones', async () => {
+    findMock.mockReturnValue(findChain([]));
+
+    await getBookingHistory('demo_x');
+
+    const filter = findMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(filter).not.toHaveProperty('demoSessionId');
+    expect(filter.$or).toEqual([{ isDemoSeed: true }, { demoSessionId: 'demo_x' }]);
+  });
+
+  it('modo real excluye demos y semillas', async () => {
+    findMock.mockReturnValue(findChain([]));
+
+    await getBookingHistory();
+
+    expect(findMock).toHaveBeenCalledWith({
+      demoSessionId: { $exists: false },
+      isDemoSeed: { $ne: true },
+    });
+  });
+
+  it('popula la cancha con los campos exactos', async () => {
+    const { chain, populate } = createFindChain([]);
+    findMock.mockReturnValue(chain);
+
+    await getBookingHistory();
+
+    expect(populate).toHaveBeenCalledWith('court', 'name type pricePerHour');
+  });
+
+  it('ordena por fecha y horario descendente', async () => {
+    const { chain, sort } = createFindChain([]);
+    findMock.mockReturnValue(chain);
+
+    await getBookingHistory();
+
+    expect(sort).toHaveBeenCalledWith({ date: -1, startTime: -1 });
+  });
+
+  it('devuelve todos los estados sin filtrar por estado', async () => {
+    const history = [
+      { _id: 'b1', status: 'confirmed' },
+      { _id: 'b2', status: 'completed' },
+      { _id: 'b3', status: 'cancelled' },
+    ];
+    const { chain } = createFindChain(history);
+    findMock.mockReturnValue(chain);
+
+    await expect(getBookingHistory()).resolves.toEqual(history);
+
+    const filter = findMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(filter).not.toHaveProperty('status');
+  });
+
+  it('devuelve una colección vacía cuando no hay reservas', async () => {
+    const { chain } = createFindChain([]);
+    findMock.mockReturnValue(chain);
+
+    await expect(getBookingHistory()).resolves.toEqual([]);
   });
 });
 

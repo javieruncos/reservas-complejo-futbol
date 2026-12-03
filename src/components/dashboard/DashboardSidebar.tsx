@@ -1,12 +1,14 @@
-import { Calendar, LayoutDashboard, LogOut, ShieldAlert, Users } from "lucide-react";
+import Link from "next/link";
+import { Calendar, History, LayoutDashboard, LogOut, ShieldAlert, Users } from "lucide-react";
 import { logoutAction } from "@/actions/authActions";
 import type { DashboardUser } from "@/types/dashboard";
 
 interface DashboardSidebarProps {
   user: DashboardUser;
+  active?: "dashboard" | "history";
 }
 
-export default function DashboardSidebar({ user }: DashboardSidebarProps) {
+export default function DashboardSidebar({ user, active = "dashboard" }: DashboardSidebarProps) {
   return (
     <aside className="sticky top-0 h-screen h-dvh overflow-y-auto w-16 flex flex-col items-center justify-between border-r border-[#262626] bg-[#0A0A0A] py-4 shrink-0 select-none z-20">
       <div className="flex flex-col items-center gap-6">
@@ -17,12 +19,30 @@ export default function DashboardSidebar({ user }: DashboardSidebarProps) {
 
         {/* Navigation Icon Stack */}
         <nav className="flex flex-col gap-2">
-          <button
+          <Link
+            href="/"
             title="Dashboard / Agenda"
-            className="size-10 rounded-lg bg-[#1C1C1C] text-[#06B6D4] border border-[#333333] flex items-center justify-center transition-colors shadow-sm"
+            aria-current={active === "dashboard" ? "page" : undefined}
+            className={`size-10 rounded-lg flex items-center justify-center transition-colors ${
+              active === "dashboard"
+                ? "bg-[#1C1C1C] text-[#06B6D4] border border-[#333333] shadow-sm"
+                : "text-[#9CA3AF] hover:text-white hover:bg-[#141414]"
+            }`}
           >
             <LayoutDashboard className="size-5" />
-          </button>
+          </Link>
+          <Link
+            href="/historial"
+            title="Historial de reservas"
+            aria-current={active === "history" ? "page" : undefined}
+            className={`size-10 rounded-lg flex items-center justify-center transition-colors ${
+              active === "history"
+                ? "bg-[#1C1C1C] text-[#06B6D4] border border-[#333333] shadow-sm"
+                : "text-[#9CA3AF] hover:text-white hover:bg-[#141414]"
+            }`}
+          >
+            <History className="size-5" />
+          </Link>
           <button
             title="Canchas"
             onClick={() => window.location.href = "/admin/courts"}
