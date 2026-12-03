@@ -7,14 +7,11 @@ import {
   PowerOff,
   ShieldAlert,
   ArrowLeft,
-  LayoutDashboard,
-  Calendar,
-  LogOut,
   Search,
   Check,
 } from "lucide-react";
+import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import { createUserAction, deactivateUserAction } from "@/actions/userActions";
-import { logoutAction } from "@/actions/authActions";
 import { showSuccessToast, showErrorDialog, showConfirmDialog } from "@/lib/alerts";
 
 interface UserItem {
@@ -142,56 +139,7 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
 
   return (
     <div className="flex min-h-screen bg-[#0A0A0A] text-[#e5e2e1] font-sans antialiased">
-      {/* SIDEBAR */}
-      <aside className="w-16 flex flex-col items-center justify-between border-r border-[#262626] bg-[#0A0A0A] py-4 shrink-0 select-none z-20">
-        <div className="flex flex-col items-center gap-6">
-          <div className="size-10 rounded-xl bg-[#141414] border border-[#262626] flex items-center justify-center text-[#10B981] shadow-sm">
-            <div className="size-3 rounded-full bg-[#10B981] animate-pulse" />
-          </div>
-
-          <nav className="flex flex-col gap-2">
-            <button
-              title="Dashboard / Agenda"
-              onClick={() => window.location.href = "/"}
-              className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
-            >
-              <LayoutDashboard className="size-5" />
-            </button>
-            <button
-              title="Canchas"
-              onClick={() => window.location.href = "/admin/courts"}
-              className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
-            >
-              <Calendar className="size-5" />
-            </button>
-            <button
-              title="Usuarios"
-              className="size-10 rounded-lg bg-[#1C1C1C] text-[#06B6D4] border border-[#333333] flex items-center justify-center transition-colors shadow-sm"
-            >
-              <Users className="size-5" />
-            </button>
-           
-          </nav>
-        </div>
-
-        <div className="flex flex-col items-center gap-4">
-          <span className="text-[10px] font-mono font-bold text-[#10B981] bg-[#10B981]/10 px-2 py-1 rounded border border-[#10B981]/30">
-            {user.role === "preview" ? "DEMO" : user.role.toUpperCase()}
-          </span>
-          <div className="size-9 rounded-full bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-xs font-bold text-[#06B6D4]" title={user.email}>
-            {user.email.substring(0, 2).toUpperCase()}
-          </div>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              title="Cerrar sesión"
-              className="size-9 rounded-lg text-[#F43F5E] hover:bg-[#F43F5E]/10 flex items-center justify-center transition-colors"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </form>
-        </div>
-      </aside>
+      <DashboardSidebar user={user} active="users" />
 
       {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">

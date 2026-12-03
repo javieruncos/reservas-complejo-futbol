@@ -52,6 +52,24 @@ export async function getBookingsByDate(date: string, demoSessionId?: string): P
     .lean();
 }
 
+export async function getBookingHistory(demoSessionId?: string): Promise<IBooking[]> {
+  await connectDB();
+
+  const filter: BookingFilter = {};
+
+  if (demoSessionId) {
+    filter.$or = [{ isDemoSeed: true }, { demoSessionId }];
+  } else {
+    filter.demoSessionId = { $exists: false };
+    filter.isDemoSeed = { $ne: true };
+  }
+
+  return Booking.find(filter)
+    .populate('court', 'name type pricePerHour')
+    .sort({ date: -1, startTime: -1 })
+    .lean();
+}
+
 export async function createBooking(data: BookingInput, demoSessionId?: string): Promise<IBooking> {
   await connectDB();
 
