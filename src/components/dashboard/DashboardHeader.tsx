@@ -138,7 +138,7 @@ export default function DashboardHeader({
 
         <button
           onClick={onNewBooking}
-          className="inline-flex items-center gap-2 rounded-md bg-[#10B981] px-2 py-2 text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-all shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-[#10B981] px-2 py-2 text-xs font-semibold text-[#052E16] hover:bg-[#34D399] transition-colors shadow-[0_0_12px_rgba(16,185,129,0.25)]"
         >
           <span>Nueva Reserva</span>
         </button>
