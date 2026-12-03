@@ -1,0 +1,664 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sintético Pro — Agenda Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'surface': '#141414',
+        'surface-elevated': '#1C1C1C',
+        'border': '#262626',
+        'on-surface': '#F4F4F5',
+        'on-surface-muted': '#A1A1AA',
+        'on-surface-subtle': '#8E8E98',
+        'primary': '#10B981',
+        'on-primary': '#002113',
+        'primary-tint': '#052E22',
+        'accent': '#06B6D4',
+        'on-accent': '#001F26',
+        'accent-tint': '#082A33',
+        'warning': '#F59E0B',
+        'warning-surface': '#261A08',
+        'on-warning-surface': '#FBBF24',
+        'danger': '#F43F5E',
+        'danger-tint': '#2E0B14',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'drawer-enter': '200ms',
+        'drawer-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-enter': '0ms',
+        'drawer-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.72);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-background flex flex-col overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- A. Header superior compacto -->
+    <header class="sticky top-0 z-20 bg-background border-b border-border px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md min-w-0">
+        <!-- COMPONENT: button-icon -->
+        <button id="open-nav-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Abrir menú lateral" class="inline-flex items-center justify-center w-[44px] h-[44px] shrink-0 rounded bg-surface border border-border text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-elevated active:bg-surface-elevated">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">menu</span>
+        </button>
+        <h1 class="font-headline text-headline-lg text-on-surface truncate">
+          <span data-design-text-token="headline-lg">Agenda</span>
+        </h1>
+      </div>
+
+      <!-- COMPONENT: button-with-icon -->
+      <button id="open-booking-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm shrink-0 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 active:opacity-80">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg">Nueva reserva</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-lg py-md flex flex-col gap-md">
+
+      <!-- B. Selector de fecha -->
+      <section aria-label="Selector de fecha" class="flex items-center gap-sm">
+        <div class="flex-1 flex items-center justify-between bg-surface border border-border rounded p-xs min-h-[44px]">
+          <button id="prev-day-btn" type="button" aria-label="Día anterior" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-sm text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">chevron_left</span>
+          </button>
+
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-body-md text-primary" aria-hidden="true">calendar_today</span>
+            <span id="selected-date-label" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">2026-12-03</span>
+          </div>
+
+          <button id="next-day-btn" type="button" aria-label="Día siguiente" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-sm text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+
+        <!-- COMPONENT: button-secondary -->
+        <button id="today-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center min-h-[44px] px-md py-sm shrink-0 rounded bg-surface border border-border text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-elevated">
+          <span data-design-text-token="label-md">Hoy</span>
+        </button>
+      </section>
+
+      <!-- C. Métricas compactas -->
+      <section aria-label="Métricas del día" class="grid grid-cols-2 bg-surface border border-border rounded divide-x divide-border">
+        <div class="px-md py-sm flex items-center justify-between gap-xs">
+          <div class="flex items-center gap-xs">
+            <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Ocupación</span>
+          </div>
+          <span id="metric-occupancy" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">0%</span>
+        </div>
+
+        <div class="px-md py-sm flex items-center justify-between gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Total</span>
+          <span id="metric-revenue" data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">$0</span>
+        </div>
+      </section>
+
+      <!-- D. Búsqueda y filtros de cancha -->
+      <section aria-label="Búsqueda y filtros" class="flex flex-col gap-sm">
+        <!-- COMPONENT: input-field-icon -->
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center w-full">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Buscar cliente o teléfono</span>
+          <span aria-hidden="true" class="material-symbols-outlined absolute left-md text-on-surface-subtle text-headline-md pointer-events-none">search</span>
+          <input id="search-input" type="search" placeholder="Buscar cliente o tel..." class="w-full min-h-[44px] pl-2xl pr-md py-sm rounded bg-surface border border-border text-on-surface placeholder-on-surface-subtle font-body text-body-md focus:outline-none focus:border-accent focus:ring-0">
+        </label>
+
+        <div id="filter-chips" class="flex items-center gap-sm overflow-x-auto no-scrollbar pb-xs" role="group" aria-label="Filtrar por tipo de cancha">
+          <!-- COMPONENT: chip-filter-active -->
+          <button data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" data-filter="Todas" type="button" aria-pressed="true" class="filter-chip inline-flex items-center justify-center min-h-[36px] px-md py-xs shrink-0 rounded-sm bg-accent-tint border border-accent text-accent font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Todas</span>
+          </button>
+
+          <!-- COMPONENT: chip-action -->
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" data-filter="Fútbol 5" type="button" aria-pressed="false" class="filter-chip inline-flex items-center justify-center min-h-[36px] px-md py-xs shrink-0 rounded-sm bg-surface border border-border text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-elevated">
+            <span data-design-text-token="label-md">Fútbol 5</span>
+          </button>
+
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" data-filter="Fútbol 7" type="button" aria-pressed="false" class="filter-chip inline-flex items-center justify-center min-h-[36px] px-md py-xs shrink-0 rounded-sm bg-surface border border-border text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-elevated">
+            <span data-design-text-token="label-md">Fútbol 7</span>
+          </button>
+
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" data-filter="Fútbol 9" type="button" aria-pressed="false" class="filter-chip inline-flex items-center justify-center min-h-[36px] px-md py-xs shrink-0 rounded-sm bg-surface border border-border text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-elevated">
+            <span data-design-text-token="label-md">Fútbol 9</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Aviso Modo Preview fiel a la referencia -->
+      <div class="px-md py-sm rounded bg-warning-surface border border-border flex items-center gap-sm">
+        <span class="material-symbols-outlined text-body-md text-on-warning-surface shrink-0" aria-hidden="true">warning</span>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-warning-surface">
+          Modo Preview activo (30 min). Podés crear y gestionar turnos de prueba libremente.
+        </p>
+      </div>
+
+      <!-- E. Agenda de reservas — componente principal -->
+      <section aria-label="Agenda de reservas" class="flex flex-col gap-md">
+
+        <!-- Selector horizontal de canchas -->
+        <!-- COMPONENT: tabs-horizontal -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full flex flex-col gap-sm">
+          <div id="court-tablist" role="tablist" aria-label="Selector de canchas" class="grid grid-cols-3 gap-xs p-xs rounded-md bg-surface border border-border">
+            <button role="tab" id="tab-cancha-1" data-court-id="cancha-1" aria-selected="true" aria-controls="court-schedule-panel" tabindex="0" class="court-tab min-h-[40px] px-sm py-xs rounded-sm bg-surface-elevated border border-accent text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Cancha 1</span>
+            </button>
+            <button role="tab" id="tab-cancha-2" data-court-id="cancha-2" aria-selected="false" aria-controls="court-schedule-panel" tabindex="-1" class="court-tab min-h-[40px] px-sm py-xs rounded-sm bg-transparent border border-transparent text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface">
+              <span data-design-text-token="label-md">Cancha N2</span>
+            </button>
+            <button role="tab" id="tab-cancha-3" data-court-id="cancha-3" aria-selected="false" aria-controls="court-schedule-panel" tabindex="-1" class="court-tab min-h-[40px] px-sm py-xs rounded-sm bg-transparent border border-transparent text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface">
+              <span data-design-text-token="label-md">Cancha N3</span>
+            </button>
+          </div>
+
+          <!-- Panel de la cancha seleccionada -->
+          <div role="tabpanel" id="court-schedule-panel" aria-labelledby="tab-cancha-1" tabindex="0" class="flex flex-col gap-md">
+            <!-- Tarjeta de cabecera de cancha activa -->
+            <div class="p-md rounded-md bg-surface border border-border flex flex-col gap-sm">
+              <div class="flex items-center justify-between gap-sm">
+                <h2 id="court-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Cancha 1</h2>
+                <span id="court-price" data-design-text-token="mono-sm" class="px-sm py-xs rounded-sm bg-primary-tint border border-primary/40 font-mono text-mono-sm text-primary tabular-nums">$50.000 / h</span>
+              </div>
+              <div class="flex items-center justify-between gap-sm text-body-sm">
+                <span id="court-meta" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Fútbol 5 • Césped Sintético • Techada</span>
+                <span id="court-bookings-count" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">0 reservas hoy</span>
+              </div>
+            </div>
+
+            <!-- Referencia compacta de estados -->
+            <div class="flex flex-wrap items-center gap-x-md gap-y-xs px-xs">
+              <div class="flex items-center gap-xs">
+                <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Confirmado / Pagado</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <span class="w-2 h-2 rounded-full bg-warning shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Seña / Saldo</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <span class="w-2 h-2 rounded-full bg-danger shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Cancelado</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <span class="w-2 h-2 rounded-full border border-on-surface-subtle shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Disponible</span>
+              </div>
+            </div>
+
+            <!-- Lista vertical de horarios y reservas -->
+            <div id="slots-list" class="flex flex-col gap-sm">
+              <!-- Renderizado dinámico por JS con los horarios reales -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 4. Navegación lateral (Drawer oscuro) -->
+  <!-- COMPONENT: drawer-left -->
+  <dialog id="nav-drawer" data-component-id="drawer-left" data-component-type="drawer" data-component-variant="left" aria-labelledby="drawer-left-01-title" class="m-0 mr-auto h-full max-h-none w-[280px] max-w-[85vw] bg-surface text-on-surface border-r border-border p-lg flex-col justify-between">
+    <div class="flex flex-col gap-lg">
+      <header class="flex items-center justify-between border-b border-border pb-md">
+        <div class="flex items-center gap-sm">
+          <span class="w-8 h-8 rounded bg-primary-tint border border-primary flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">fiber_manual_record</span>
+          </span>
+          <div class="flex items-center gap-xs">
+            <h2 id="drawer-left-01-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sintético Pro</h2>
+            <span data-design-text-token="label-sm" class="px-xs py-xs rounded-sm bg-primary-tint text-primary font-mono text-label-sm">DEMO</span>
+          </div>
+        </div>
+        <button id="close-nav-btn" type="button" aria-label="Cerrar menú" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-elevated border border-border text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <nav aria-label="Navegación principal" class="flex flex-col gap-xs">
+        <a href="#dashboard" class="flex items-center gap-md min-h-[44px] px-md rounded bg-accent-tint border border-accent text-accent font-label text-label-lg">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">grid_view</span>
+          <span data-design-text-token="label-lg">Dashboard</span>
+        </a>
+        <a href="#historial" class="flex items-center gap-md min-h-[44px] px-md rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">history</span>
+          <span data-design-text-token="label-lg">Historial</span>
+        </a>
+        <a href="#canchas" class="flex items-center gap-md min-h-[44px] px-md rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">calendar_month</span>
+          <span data-design-text-token="label-lg">Canchas</span>
+        </a>
+        <a href="#usuarios" class="flex items-center gap-md min-h-[44px] px-md rounded text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">group</span>
+          <span data-design-text-token="label-lg">Usuarios</span>
+        </a>
+      </nav>
+    </div>
+
+    <footer class="pt-md border-t border-border flex items-center gap-md">
+      <span class="w-9 h-9 rounded-full bg-surface-elevated border border-border flex items-center justify-center font-mono text-mono-sm text-accent">RE</span>
+      <div class="flex flex-col">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Administrador</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Turno Tarde/Noche</span>
+      </div>
+    </footer>
+  </dialog>
+
+  <!-- 5. Panel / Drawer de Nueva Reserva -->
+  <dialog id="booking-drawer" aria-labelledby="booking-drawer-title" class="m-0 mt-auto w-full max-w-md mx-auto bg-surface text-on-surface border-t border-border rounded-t-lg p-lg">
+    <div class="flex flex-col gap-md">
+      <header class="flex items-center justify-between border-b border-border pb-md">
+        <h2 id="booking-drawer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Nueva reserva</h2>
+        <button id="close-booking-btn" type="button" aria-label="Cerrar formulario" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-elevated border border-border text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <form id="booking-form" class="flex flex-col gap-md">
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Cancha</span>
+            <select id="form-court" class="w-full min-h-[44px] px-md py-sm rounded bg-surface-elevated border border-border text-on-surface font-body text-body-md focus:outline-none focus:border-accent focus:ring-0">
+              <option value="cancha-1">Cancha 1 ($50.000)</option>
+              <option value="cancha-2">Cancha N2 ($60.000)</option>
+              <option value="cancha-3">Cancha N3 ($70.000)</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Horario</span>
+            <select id="form-slot" class="w-full min-h-[44px] px-md py-sm rounded bg-surface-elevated border border-border text-on-surface font-mono text-mono-sm focus:outline-none focus:border-accent focus:ring-0">
+              <option value="10:00">10:00 - 11:00</option>
+              <option value="11:00">11:00 - 12:00</option>
+              <option value="12:00">12:00 - 13:00</option>
+              <option value="13:00">13:00 - 14:00</option>
+              <option value="14:00">14:00 - 15:00</option>
+              <option value="15:00">15:00 - 16:00</option>
+              <option value="16:00">16:00 - 17:00</option>
+              <option value="17:00">17:00 - 18:00</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Nombre del cliente</span>
+          <input id="form-client" type="text" required placeholder="Nombre y apellido" class="w-full min-h-[44px] px-md py-sm rounded bg-surface-elevated border border-border text-on-surface placeholder-on-surface-subtle font-body text-body-md focus:outline-none focus:border-accent focus:ring-0">
+        </label>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Teléfono</span>
+            <input id="form-phone" type="tel" inputmode="numeric" placeholder="11 5555-0000" class="w-full min-h-[44px] px-md py-sm rounded bg-surface-elevated border border-border text-on-surface placeholder-on-surface-subtle font-mono text-mono-sm focus:outline-none focus:border-accent focus:ring-0">
+          </label>
+
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Estado</span>
+            <select id="form-status" class="w-full min-h-[44px] px-md py-sm rounded bg-surface-elevated border border-border text-on-surface font-body text-body-sm focus:outline-none focus:border-accent focus:ring-0">
+              <option value="confirmed">Confirmado / Pagado</option>
+              <option value="pending">Seña Pendiente / Saldo</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm pt-sm">
+          <button id="cancel-booking-btn" type="button" class="inline-flex items-center justify-center min-h-[44px] px-md py-sm rounded bg-surface-elevated border border-border text-on-surface font-label text-label-lg hover:bg-background">
+            <span data-design-text-token="label-lg">Cancelar</span>
+          </button>
+          <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-md py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+            <span data-design-text-token="label-lg">Guardar reserva</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      var courts = {
+        'cancha-1': { id: 'cancha-1', name: 'Cancha 1', type: 'Fútbol 5', surface: 'Césped Sintético', roof: 'Techada', price: 50000, priceLabel: '$50.000 / h' },
+        'cancha-2': { id: 'cancha-2', name: 'Cancha N2', type: 'Fútbol 7', surface: 'Césped Sintético', roof: 'Techada', price: 60000, priceLabel: '$60.000 / h' },
+        'cancha-3': { id: 'cancha-3', name: 'Cancha N3', type: 'Fútbol 9', surface: 'Césped Sintético', roof: 'Descubierta', price: 70000, priceLabel: '$70.000 / h' }
+      };
+
+      var timeSlots = [
+        { start: '10:00', end: '11:00' },
+        { start: '11:00', end: '12:00' },
+        { start: '12:00', end: '13:00' },
+        { start: '13:00', end: '14:00' },
+        { start: '14:00', end: '15:00' },
+        { start: '15:00', end: '16:00' },
+        { start: '16:00', end: '17:00' },
+        { start: '17:00', end: '18:00' }
+      ];
+
+      var bookings = {};
+      var activeCourtId = 'cancha-1';
+      var activeFilter = 'Todas';
+      var searchQuery = '';
+      var currentDate = new Date(2026, 11, 3);
+
+      var dateLabelEl = document.getElementById('selected-date-label');
+      var metricOccupancyEl = document.getElementById('metric-occupancy');
+      var metricRevenueEl = document.getElementById('metric-revenue');
+      var courtTitleEl = document.getElementById('court-title');
+      var courtPriceEl = document.getElementById('court-price');
+      var courtMetaEl = document.getElementById('court-meta');
+      var courtBookingsCountEl = document.getElementById('court-bookings-count');
+      var slotsListEl = document.getElementById('slots-list');
+      var searchInputEl = document.getElementById('search-input');
+
+      var navDrawer = document.getElementById('nav-drawer');
+      var bookingDrawer = document.getElementById('booking-drawer');
+
+      function formatCurrency(val) {
+        return '$' + val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function formatDateISO(d) {
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function updateMetrics() {
+        var totalSlots = Object.keys(courts).length * timeSlots.length;
+        var bookedKeys = Object.keys(bookings);
+        var totalBooked = bookedKeys.length;
+        var totalRevenue = 0;
+        for (var i = 0; i < bookedKeys.length; i++) {
+          totalRevenue += bookings[bookedKeys[i]].price;
+        }
+        var pct = Math.round((totalBooked / totalSlots) * 100);
+        metricOccupancyEl.textContent = pct + '%';
+        metricRevenueEl.textContent = formatCurrency(totalRevenue);
+      }
+
+      function renderSchedule() {
+        var court = courts[activeCourtId];
+        courtTitleEl.textContent = court.name;
+        courtPriceEl.textContent = court.priceLabel;
+        courtMetaEl.textContent = court.type + ' • ' + court.surface + ' • ' + court.roof;
+
+        var courtCount = 0;
+        for (var k in bookings) {
+          if (bookings[k].courtId === activeCourtId) courtCount++;
+        }
+        courtBookingsCountEl.textContent = courtCount + (courtCount === 1 ? ' reserva hoy' : ' reservas hoy');
+
+        slotsListEl.innerHTML = '';
+
+        for (var i = 0; i < timeSlots.length; i++) {
+          var slot = timeSlots[i];
+          var key = activeCourtId + '_' + slot.start;
+          var booking = bookings[key];
+
+          if (searchQuery) {
+            if (!booking) continue;
+            var q = searchQuery.toLowerCase();
+            var matchName = booking.client.toLowerCase().indexOf(q) !== -1;
+            var matchPhone = booking.phone.toLowerCase().indexOf(q) !== -1;
+            if (!matchName && !matchPhone) continue;
+          }
+
+          var row = document.createElement('div');
+          row.className = 'flex items-stretch gap-sm';
+
+          var timeBox = document.createElement('div');
+          timeBox.className = 'w-[68px] shrink-0 rounded bg-surface border border-border px-sm py-sm flex flex-col items-center justify-center';
+          timeBox.innerHTML =
+            '<span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">' + slot.start + '</span>' +
+            '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-subtle tabular-nums">' + slot.end + '</span>';
+
+          row.appendChild(timeBox);
+
+          if (booking) {
+            var isConfirmed = booking.status === 'confirmed';
+            var card = document.createElement('div');
+            card.className = 'flex-1 rounded bg-surface-elevated border border-border px-md py-sm flex flex-col justify-between gap-xs';
+            card.innerHTML =
+              '<div class="flex items-center justify-between gap-sm">' +
+                '<span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">' + booking.client + '</span>' +
+                '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums shrink-0">' + formatCurrency(booking.price) + '</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-sm">' +
+                '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">' + (booking.phone || 'Sin teléfono') + '</span>' +
+                '<span data-design-text-token="label-sm" class="inline-flex items-center gap-xs font-label text-label-sm ' + (isConfirmed ? 'text-primary' : 'text-on-warning-surface') + '">' +
+                  '<span class="w-2 h-2 rounded-full ' + (isConfirmed ? 'bg-primary' : 'bg-warning') + '"></span>' +
+                  (isConfirmed ? 'Confirmado' : 'Seña pendiente') +
+                '</span>' +
+              '</div>';
+            row.appendChild(card);
+          } else {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            var isHighlighted = activeCourtId === 'cancha-2' && slot.start === '10:00';
+            btn.className = isHighlighted
+              ? 'flex-1 min-h-[56px] rounded bg-surface border border-dashed border-accent px-md py-sm flex items-center justify-center text-accent font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-accent-tint'
+              : 'flex-1 min-h-[56px] rounded bg-surface border border-border px-md py-sm flex items-center justify-center text-on-surface-subtle font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-accent hover:text-accent hover:bg-surface-elevated';
+            btn.innerHTML = '<span data-design-text-token="label-md">Disponible (+ Reservar)</span>';
+            (function (startVal) {
+              btn.addEventListener('click', function () {
+                openBookingModal(activeCourtId, startVal);
+              });
+            })(slot.start);
+            row.appendChild(btn);
+          }
+
+          slotsListEl.appendChild(row);
+        }
+
+        if (slotsListEl.children.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'p-lg rounded bg-surface border border-border text-center text-body-sm text-on-surface-muted';
+          empty.textContent = 'No se encontraron reservas para esa búsqueda.';
+          slotsListEl.appendChild(empty);
+        }
+      }
+
+      function selectCourt(courtId) {
+        activeCourtId = courtId;
+        var tabs = document.querySelectorAll('.court-tab');
+        for (var i = 0; i < tabs.length; i++) {
+          var t = tabs[i];
+          var selected = t.getAttribute('data-court-id') === courtId;
+          t.setAttribute('aria-selected', selected ? 'true' : 'false');
+          t.setAttribute('tabindex', selected ? '0' : '-1');
+          t.className = selected
+            ? 'court-tab min-h-[40px] px-sm py-xs rounded-sm bg-surface-elevated border border-accent text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change'
+            : 'court-tab min-h-[40px] px-sm py-xs rounded-sm bg-transparent border border-transparent text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface';
+        }
+        renderSchedule();
+      }
+
+      function openBookingModal(courtId, startTime) {
+        document.getElementById('form-court').value = courtId || activeCourtId;
+        if (startTime) {
+          document.getElementById('form-slot').value = startTime;
+        }
+        bookingDrawer.showModal();
+      }
+
+      document.querySelectorAll('.court-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          selectCourt(tab.getAttribute('data-court-id'));
+        });
+      });
+
+      document.querySelectorAll('.filter-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          activeFilter = chip.getAttribute('data-filter');
+          document.querySelectorAll('.filter-chip').forEach(function (c) {
+            var active = c.getAttribute('data-filter') === activeFilter;
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'filter-chip inline-flex items-center justify-center min-h-[36px] px-md py-xs shrink-0 rounded-sm bg-accent-tint border border-accent text-accent font-label text-label-md transition-colors duration-state-change ease-state-change'
+              : 'filter-chip inline-flex items-center justify-center min-h-[36px] px-md py-xs shrink-0 rounded-sm bg-surface border border-border text-on-surface-muted font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-elevated';
+          });
+          if (activeFilter === 'Fútbol 5') selectCourt('cancha-1');
+          if (activeFilter === 'Fútbol 7') selectCourt('cancha-2');
+          if (activeFilter === 'Fútbol 9') selectCourt('cancha-3');
+        });
+      });
+
+      searchInputEl.addEventListener('input', function (e) {
+        searchQuery = e.target.value.trim();
+        renderSchedule();
+      });
+
+      document.getElementById('prev-day-btn').addEventListener('click', function () {
+        currentDate.setDate(currentDate.getDate() - 1);
+        dateLabelEl.textContent = formatDateISO(currentDate);
+      });
+
+      document.getElementById('next-day-btn').addEventListener('click', function () {
+        currentDate.setDate(currentDate.getDate() + 1);
+        dateLabelEl.textContent = formatDateISO(currentDate);
+      });
+
+      document.getElementById('today-btn').addEventListener('click', function () {
+        currentDate = new Date(2026, 11, 3);
+        dateLabelEl.textContent = formatDateISO(currentDate);
+      });
+
+      document.getElementById('open-nav-btn').addEventListener('click', function () {
+        navDrawer.style.display = 'flex';
+        navDrawer.showModal();
+      });
+
+      document.getElementById('close-nav-btn').addEventListener('click', function () {
+        navDrawer.close();
+        navDrawer.style.display = '';
+      });
+
+      navDrawer.addEventListener('click', function (e) {
+        if (e.target === navDrawer) {
+          navDrawer.close();
+          navDrawer.style.display = '';
+        }
+      });
+
+      document.getElementById('open-booking-btn').addEventListener('click', function () {
+        openBookingModal(activeCourtId, '10:00');
+      });
+
+      document.getElementById('close-booking-btn').addEventListener('click', function () {
+        bookingDrawer.close();
+      });
+
+      document.getElementById('cancel-booking-btn').addEventListener('click', function () {
+        bookingDrawer.close();
+      });
+
+      bookingDrawer.addEventListener('click', function (e) {
+        if (e.target === bookingDrawer) {
+          bookingDrawer.close();
+        }
+      });
+
+      document.getElementById('booking-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var cId = document.getElementById('form-court').value;
+        var slotStart = document.getElementById('form-slot').value;
+        var client = document.getElementById('form-client').value.trim();
+        var phone = document.getElementById('form-phone').value.trim();
+        var status = document.getElementById('form-status').value;
+        if (!client) return;
+        bookings[cId + '_' + slotStart] = {
+          courtId: cId,
+          start: slotStart,
+          client: client,
+          phone: phone,
+          status: status,
+          price: courts[cId].price
+        };
+        document.getElementById('booking-form').reset();
+        bookingDrawer.close();
+        updateMetrics();
+        selectCourt(cId);
+      });
+
+      updateMetrics();
+      renderSchedule();
+    })();
+  </script>
+
+
+</body></html>

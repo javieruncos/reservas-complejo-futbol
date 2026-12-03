@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import {
   Users,
   Plus,
@@ -10,7 +11,8 @@ import {
   Search,
   Check,
 } from "lucide-react";
-import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+import MobileMenuButton from "@/components/dashboard/MobileMenuButton";
 import { createUserAction, deactivateUserAction } from "@/actions/userActions";
 import { showSuccessToast, showErrorDialog, showConfirmDialog } from "@/lib/alerts";
 
@@ -138,28 +140,25 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
   });
 
   return (
-    <div className="flex min-h-screen bg-[#0A0A0A] text-[#e5e2e1] font-sans antialiased">
-      <DashboardSidebar user={user} active="users" />
-
-      {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
-        {/* HEADER */}
-        <header className="h-16 border-b border-[#262626] bg-[#0E0E0E] px-6 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-4">
-            <a
-              href="/"
-              className="p-2 rounded-lg border border-[#262626] bg-[#141414] text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors"
-              title="Volver al Dashboard"
-            >
-              <ArrowLeft className="size-4" />
-            </a>
-            <div>
-              <h1 className="text-sm font-semibold text-[#F9FAFB]">Gestión de usuarios</h1>
-              <p className="text-xs text-[#9CA3AF]">Administra los usuarios y el personal del complejo</p>
-            </div>
+    <DashboardShell user={user} active="users">
+      {/* HEADER */}
+      <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#262626] bg-[#0E0E0E] px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <MobileMenuButton />
+          <Link
+            href="/"
+            className="hidden shrink-0 rounded-lg border border-[#262626] bg-[#141414] p-2 text-[#9CA3AF] transition-colors hover:bg-[#1C1C1C] hover:text-white lg:inline-flex"
+            title="Volver al Dashboard"
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-semibold text-[#F9FAFB]">Gestión de usuarios</h1>
+            <p className="hidden truncate text-xs text-[#9CA3AF] sm:block">Administra los usuarios y el personal del complejo</p>
           </div>
+        </div>
 
-          <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
             {isAdmin ? (
               <button
                 onClick={openCreateModal}
@@ -332,7 +331,6 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
             </div>
           )}
         </div>
-      </div>
 
       {/* CREATE USER MODAL */}
       {isModalOpen && (
@@ -428,6 +426,6 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
           </div>
         </div>
       )}
-    </div>
+    </DashboardShell>
   );
 }

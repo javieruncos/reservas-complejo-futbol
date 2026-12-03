@@ -12,9 +12,11 @@ import type {
 import { HOURS_SLOTS, getBookingCourtId } from "@/lib/dashboard";
 import useBookingActions from "@/hooks/useBookingActions";
 import useBookingForm from "@/hooks/useBookingForm";
-import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import DashboardShell from "@/components/dashboard/DashboardShell";
 import DashboardStatusLegend from "@/components/dashboard/DashboardStatusLegend";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import DashboardMobileHeader from "@/components/dashboard/DashboardMobileHeader";
+import DashboardMobileControls from "@/components/dashboard/DashboardMobileControls";
 import ScheduleGrid from "@/components/dashboard/schedule/ScheduleGrid";
 import BookingDetailModal from "@/components/dashboard/bookings/BookingDetailModal";
 import BookingDrawer from "@/components/dashboard/bookings/BookingDrawer";
@@ -104,13 +106,9 @@ export default function DashboardClient({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0A0A0A] text-[#e5e2e1] font-sans antialiased">
-      {/* 1. SIDEBAR (Left Navigation) */}
-      <DashboardSidebar user={user} />
-
-      {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
-        {/* 2. TOP HEADER BAR */}
+    <DashboardShell user={user} active="dashboard">
+      {/* 2. TOP HEADER BAR */}
+      <div className="hidden xl:block">
         <DashboardHeader
           selectedDate={selectedDate}
           occupancyRate={occupancyRate}
@@ -129,28 +127,50 @@ export default function DashboardClient({
           onClearSearch={() => setSearchQuery("")}
           onNewBooking={() => openNewBookingModal()}
         />
-
-        {/* 3. STATUS LEGEND SUB-HEADER */}
-        <DashboardStatusLegend />
-
-        {/* Preview Banner if preview session */}
-        {user.role === "preview" && (
-          <div className="bg-[#F59E0B]/10 border-b border-[#F59E0B]/30 px-6 py-2 text-center text-xs text-[#FBBF24] flex items-center justify-center gap-2">
-            <AlertTriangle className="size-4" />
-            <span>Modo Preview activo (30 minutos de sesión). Podés crear y gestionar turnos de prueba libremente.</span>
-          </div>
-        )}
-
-        {/* 4. TIMELINE MATRIX GRID */}
-        <ScheduleGrid
-          courts={filteredCourts}
-          activeBookings={activeBookings}
-          searchQuery={searchQuery}
-          matchingCount={matchingCount}
-          onOpenCreate={openNewBookingModal}
-          onSelectBooking={setSelectedBookingDetail}
-        />
       </div>
+
+      <DashboardMobileHeader
+        onNewBooking={() => openNewBookingModal()}
+      />
+
+      <DashboardMobileControls
+        selectedDate={selectedDate}
+        occupancyRate={occupancyRate}
+        totalRevenue={totalRevenue}
+        searchQuery={searchQuery}
+        filterType={filterType}
+        onPrevDay={() => handleDateChange(-1)}
+        onNextDay={() => handleDateChange(1)}
+        onToday={() => {
+          const today = new Date().toISOString().split("T")[0];
+          setSelectedDate(today);
+          window.location.href = `/?date=${today}`;
+        }}
+        onFilterChange={setFilterType}
+        onSearchChange={setSearchQuery}
+        onClearSearch={() => setSearchQuery("")}
+      />
+
+      {/* 3. STATUS LEGEND SUB-HEADER */}
+      <DashboardStatusLegend />
+
+      {/* Preview Banner if preview session */}
+      {user.role === "preview" && (
+        <div className="bg-[#F59E0B]/10 border-b border-[#F59E0B]/30 px-6 py-2 text-center text-xs text-[#FBBF24] flex items-center justify-center gap-2">
+          <AlertTriangle className="size-4" />
+          <span>Modo Preview activo (30 minutos de sesión). Podés crear y gestionar turnos de prueba libremente.</span>
+        </div>
+      )}
+
+      {/* 4. TIMELINE MATRIX GRID */}
+      <ScheduleGrid
+        courts={filteredCourts}
+        activeBookings={activeBookings}
+        searchQuery={searchQuery}
+        matchingCount={matchingCount}
+        onOpenCreate={openNewBookingModal}
+        onSelectBooking={setSelectedBookingDetail}
+      />
 
       {/* NEW / EDIT BOOKING DRAWER MODAL */}
       {isModalOpen && (
@@ -174,6 +194,6 @@ export default function DashboardClient({
           onCancel={cancel}
         />
       )}
-    </div>
+    </DashboardShell>
   );
 }
