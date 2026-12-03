@@ -8,6 +8,7 @@ interface ScheduleGridProps {
   courts: Court[];
   activeBookings: Booking[];
   searchQuery: string;
+  matchingCount: number;
   onOpenCreate: (courtId: string, startTime: string, endTime: string, price: number) => void;
   onSelectBooking: (booking: Booking) => void;
 }
@@ -16,9 +17,26 @@ export default function ScheduleGrid({
   courts,
   activeBookings,
   searchQuery,
+  matchingCount,
   onOpenCreate,
   onSelectBooking,
 }: ScheduleGridProps) {
+  const query = searchQuery.trim().toLowerCase();
+
+  const filteredHoursSlots = HOURS_SLOTS.filter((timeSlot) => {
+    if (!query) return true;
+    return courts.some((court) => {
+      const booking = activeBookings.find((b) => {
+        const cId = getBookingCourtId(b);
+        return cId === court._id && b.startTime === timeSlot;
+      });
+      if (!booking) return false;
+      const name = (booking.clientName || "").toLowerCase();
+      const phone = (booking.clientPhone || "").toLowerCase();
+      return name.includes(query) || phone.includes(query);
+    });
+  });
+
   return (
     <div className="flex-1 overflow-auto p-6">
       {courts.length === 0 ? (
@@ -30,6 +48,11 @@ export default function ScheduleGrid({
           >
             Gestionar Canchas en Administración
           </a>
+        </div>
+      ) : query !== "" && matchingCount === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <p className="text-sm font-semibold text-[#F9FAFB]">No se encontraron reservas</p>
+          <p className="text-xs text-[#9CA3AF] mt-1">Intentá con otro nombre o teléfono</p>
         </div>
       ) : (
         <div className="min-w-[900px]">
@@ -49,16 +72,16 @@ export default function ScheduleGrid({
             })}
           </div>
 
-          {/* Time Slots Rows */}
+          {/* Time Slots Rows (Compact during search) */}
           <div className="space-y-3">
-            {HOURS_SLOTS.map((timeSlot) => {
+            {filteredHoursSlots.map((timeSlot) => {
               const nextHour = getNextHour(timeSlot);
               return (
                 <div key={timeSlot} className="grid grid-cols-[100px_repeat(auto-fit,minmax(260px,1fr))] gap-4 items-stretch">
                   {/* Time Label */}
                   <TimeSlotLabel timeSlot={timeSlot} nextHour={nextHour} />
 
-                  {/* Court Slots (ONLY ACTIVE BOOKINGS) */}
+                  {/* Court Slots */}
                   {courts.map((court) => {
                     const activeBooking = activeBookings.find((b) => {
                       const cId = getBookingCourtId(b);

@@ -7,11 +7,13 @@ interface DashboardHeaderProps {
   cancelledCount: number;
   searchQuery: string;
   filterType: string;
+  matchingCount?: number;
   onPrevDay: () => void;
   onNextDay: () => void;
   onToday: () => void;
   onFilterChange: (filter: string) => void;
   onSearchChange: (value: string) => void;
+  onClearSearch?: () => void;
   onOpenHistory: () => void;
   onNewBooking: () => void;
 }
@@ -23,11 +25,13 @@ export default function DashboardHeader({
   cancelledCount,
   searchQuery,
   filterType,
+  matchingCount = 0,
   onPrevDay,
   onNextDay,
   onToday,
   onFilterChange,
   onSearchChange,
+  onClearSearch,
   onOpenHistory,
   onNewBooking,
 }: DashboardHeaderProps) {
@@ -101,12 +105,28 @@ export default function DashboardHeader({
           <Search className="absolute left-3 top-2.5 size-4 text-[#4B5563]" />
           <input
             type="text"
-            placeholder="Buscar reserva o cliente..."
+            placeholder="Buscar cliente o tel..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full h-9 rounded-md border border-[#262626] bg-[#141414] pl-9 pr-4 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
+            className="w-full h-9 rounded-md border border-[#262626] bg-[#141414] pl-9 pr-8 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={onClearSearch}
+              className="absolute right-2.5 top-2.5 text-[#9CA3AF] hover:text-white text-xs font-mono"
+              title="Limpiar búsqueda"
+              aria-label="Limpiar búsqueda"
+            >
+              ✕
+            </button>
+          )}
         </div>
+        {searchQuery.trim() !== "" && (
+          <span className="hidden xl:inline-block text-xs font-mono text-[#06B6D4] bg-[#06B6D4]/10 px-2 py-1 rounded border border-[#06B6D4]/20 whitespace-nowrap">
+            {matchingCount} res.
+          </span>
+        )}
 
         <button
           onClick={onOpenHistory}

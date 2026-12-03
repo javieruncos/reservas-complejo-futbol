@@ -20,15 +20,17 @@ export default function ScheduleSlot({
   onOpenCreate,
   onSelectBooking,
 }: ScheduleSlotProps) {
+  const query = searchQuery.trim().toLowerCase();
   const matchesSearch =
-    !searchQuery ||
+    !query ||
     (booking &&
-      booking.clientName.toLowerCase().includes(searchQuery.toLowerCase()));
+      ((booking.clientName || "").toLowerCase().includes(query) ||
+       (booking.clientPhone || "").toLowerCase().includes(query)));
 
-  if (booking && !matchesSearch) {
+  if (booking && query && !matchesSearch) {
     return (
-      <div className="rounded-lg border border-[#262626] bg-[#141414]/50 p-4 opacity-30 flex items-center justify-center">
-        <span className="text-xs text-[#9CA3AF]">Oculto por búsqueda</span>
+      <div className="rounded-lg border border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center cursor-not-allowed select-none">
+        <span className="text-[10px] font-mono text-[#262626] select-none">·</span>
       </div>
     );
   }
@@ -76,6 +78,15 @@ export default function ScheduleSlot({
             ${booking.totalPrice.toLocaleString("es-AR")}
           </span>
         </div>
+      </div>
+    );
+  }
+
+  // If search query is active, do not show available slots in matching/filtered rows
+  if (query !== "") {
+    return (
+      <div className="rounded-lg border border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center cursor-not-allowed select-none">
+        <span className="text-[10px] font-mono text-[#262626] select-none">·</span>
       </div>
     );
   }
