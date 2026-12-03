@@ -5,7 +5,7 @@ import type { DashboardUser } from "@/types/dashboard";
 
 interface DashboardSidebarProps {
   user: DashboardUser;
-  active?: "dashboard" | "history";
+  active?: "dashboard" | "history" | "courts" | "users";
 }
 
 export default function DashboardSidebar({ user, active = "dashboard" }: DashboardSidebarProps) {
@@ -46,14 +46,24 @@ export default function DashboardSidebar({ user, active = "dashboard" }: Dashboa
           <button
             title="Canchas"
             onClick={() => window.location.href = "/admin/courts"}
-            className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
+            aria-current={active === "courts" ? "page" : undefined}
+            className={`size-10 rounded-lg flex items-center justify-center transition-colors ${
+              active === "courts"
+                ? "bg-[#1C1C1C] text-[#06B6D4] border border-[#333333] shadow-sm"
+                : "text-[#9CA3AF] hover:text-white hover:bg-[#141414]"
+            }`}
           >
             <Calendar className="size-5" />
           </button>
           <button
             title="Usuarios"
             onClick={() => window.location.href = "/admin/users"}
-            className="size-10 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#141414] flex items-center justify-center transition-colors"
+            aria-current={active === "users" ? "page" : undefined}
+            className={`size-10 rounded-lg flex items-center justify-center transition-colors ${
+              active === "users"
+                ? "bg-[#1C1C1C] text-[#06B6D4] border border-[#333333] shadow-sm"
+                : "text-[#9CA3AF] hover:text-white hover:bg-[#141414]"
+            }`}
           >
             <Users className="size-5" />
           </button>
