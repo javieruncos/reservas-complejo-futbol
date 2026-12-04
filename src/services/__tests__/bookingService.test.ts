@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { BookingInput } from '@/schemas/booking.schema';
 
-const { findMock, findOneMock, findOneAndUpdateMock, saveMock, bookingCtor } = vi.hoisted(
+const { findMock, findOneMock, findOneAndUpdateMock, saveMock, bookingCtor, courtFindByIdMock } = vi.hoisted(
   () => ({
     findMock: vi.fn(),
     findOneMock: vi.fn(),
     findOneAndUpdateMock: vi.fn(),
     saveMock: vi.fn(),
     bookingCtor: vi.fn(),
+    courtFindByIdMock: vi.fn(),
   })
 );
 
@@ -21,6 +22,12 @@ vi.mock('@/models/Booking', () => {
   );
   return { Booking };
 });
+
+vi.mock('@/models/Court', () => ({
+  Court: {
+    findById: courtFindByIdMock,
+  },
+}));
 
 import {
   getBookingsByDate,
@@ -36,6 +43,7 @@ const bookingInput: BookingInput = {
   date: '2026-11-28',
   startTime: '10:00',
   endTime: '11:00',
+  durationMinutes: 60,
   clientName: 'Juan Pérez',
   clientPhone: '1122334455',
   totalPrice: 1000,
@@ -69,6 +77,12 @@ function updateChain(result: unknown) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  courtFindByIdMock.mockResolvedValue({
+    _id: 'court_1',
+    isActive: true,
+    pricePerHour: 1000,
+    allowedDurations: [60, 90, 120],
+  });
 });
 
 describe('createBooking - aislamiento demo/real', () => {
@@ -334,5 +348,78 @@ describe('reactivateBooking - aislamiento y conflictos', () => {
       demoSessionId: { $exists: false },
       isDemoSeed: { $ne: true },
     });
+  });
+});
+
+describe('createBooking - duraciones variables y reglas de backend', () => {
+  it('permite reservas de 90 y 120 minutos si la cancha las permite y calcula el precio correctamente', async () => {
+    courtFindByIdMock.mockResolvedValue({
+      _id: 'court_1',
+      isActive: true,
+      pricePerHour: 10000,
+      allowedDurations: [60, 90, 120],
+    });
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b_var' });
+
+    await createBooking({
+      ...bookingInput,
+      durationMinutes: 90,
+    });
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.durationMinutes).toBe(90);
+    expect(arg.endTime).toBe('11:30');
+    expect(arg.totalPrice).toBe(15000); // 10000 * (90/60)
+  });
+
+  it('rechaza duraciones no permitidas por la cancha', async () => {
+    courtFindByIdMock.mockResolvedValue({
+      _id: 'court_1',
+      isActive: true,
+      pricePerHour: 10000,
+      allowedDurations: [60],
+    });
+
+    await expect(
+      createBooking({
+        ...bookingInput,
+        durationMinutes: 120,
+      })
+    ).rejects.toThrow('Esta cancha no permite reservas de 120 minutos.');
+  });
+
+  it('rechaza horarios de inicio que no sean en punto', async () => {
+    courtFindByIdMock.mockResolvedValue({
+      _id: 'court_1',
+      isActive: true,
+      pricePerHour: 10000,
+      allowedDurations: [60, 90],
+    });
+
+    await expect(
+      createBooking({
+        ...bookingInput,
+        startTime: '10:30',
+        durationMinutes: 60,
+      })
+    ).rejects.toThrow('El horario de inicio debe ser una hora exacta (HH:00).');
+  });
+
+  it('rechaza reservas que superen el cierre (24:00)', async () => {
+    courtFindByIdMock.mockResolvedValue({
+      _id: 'court_1',
+      isActive: true,
+      pricePerHour: 10000,
+      allowedDurations: [60, 90, 120],
+    });
+
+    await expect(
+      createBooking({
+        ...bookingInput,
+        startTime: '23:00',
+        durationMinutes: 120,
+      })
+    ).rejects.toThrow('La reserva supera el horario de cierre del complejo.');
   });
 });

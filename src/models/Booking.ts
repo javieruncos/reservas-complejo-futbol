@@ -5,6 +5,7 @@ export interface IBooking extends Document {
   date: string;
   startTime: string;
   endTime: string;
+  durationMinutes: number;
   clientName: string;
   clientPhone: string;
   totalPrice: number;
@@ -25,6 +26,7 @@ const BookingSchema = new Schema<IBooking>(
     date: { type: String, required: true },
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
+    durationMinutes: { type: Number, required: true, default: 60, enum: [60, 90, 120] },
     clientName: { type: String, required: true, trim: true },
     clientPhone: { type: String, required: true, trim: true },
     totalPrice: { type: Number, required: true, min: 0 },

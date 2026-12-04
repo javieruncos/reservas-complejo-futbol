@@ -1,6 +1,8 @@
 import connectDB from '@/lib/db';
 import { Booking, IBooking } from '@/models/Booking';
+import { Court } from '@/models/Court';
 import { BookingInput } from '@/schemas/booking.schema';
+import { calculateEndTime, timeToMinutes, isValidStartTime } from '@/lib/dashboard';
 
 type BookingFilter = {
   date?: string;
@@ -19,6 +21,7 @@ type BookingDocInput = {
   date: string;
   startTime: string;
   endTime: string;
+  durationMinutes: number;
   clientName: string;
   clientPhone: string;
   totalPrice: number;
@@ -73,6 +76,32 @@ export async function getBookingHistory(demoSessionId?: string): Promise<IBookin
 export async function createBooking(data: BookingInput, demoSessionId?: string): Promise<IBooking> {
   await connectDB();
 
+  const court = await Court.findById(data.courtId);
+  if (!court || !court.isActive) {
+    throw new Error('La cancha seleccionada no existe o no está activa.');
+  }
+
+  const allowed = court.allowedDurations || [60];
+  const duration = data.durationMinutes ?? 60;
+  if (!allowed.includes(duration)) {
+    throw new Error(`Esta cancha no permite reservas de ${duration} minutos.`);
+  }
+
+  if (!isValidStartTime(data.startTime)) {
+    throw new Error('El horario de inicio debe ser una hora exacta (HH:00).');
+  }
+
+  const endTime = calculateEndTime(data.startTime, duration);
+  if (timeToMinutes(endTime) > 1440) {
+    throw new Error('La reserva supera el horario de cierre del complejo.');
+  }
+
+  const totalPrice = court.pricePerHour * (duration / 60);
+  const depositAmount = data.depositAmount ?? 0;
+  if (depositAmount < 0 || depositAmount > totalPrice) {
+    throw new Error('La seña no puede ser negativa ni mayor que el precio total.');
+  }
+
   // Validación temporal: prohibir fechas u horarios pasados (Zona horaria: America/Argentina/Buenos_Aires)
   if (process.env.NODE_ENV !== 'test') {
     const now = new Date();
@@ -105,7 +134,7 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
     date: data.date,
     status: { $ne: 'cancelled' },
     $or: [
-      { startTime: { $lt: data.endTime }, endTime: { $gt: data.startTime } }
+      { startTime: { $lt: endTime }, endTime: { $gt: data.startTime } }
     ]
   };
 
@@ -126,11 +155,12 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
     court: data.courtId,
     date: data.date,
     startTime: data.startTime,
-    endTime: data.endTime,
+    endTime,
+    durationMinutes: duration,
     clientName: data.clientName,
     clientPhone: data.clientPhone,
-    totalPrice: data.totalPrice,
-    depositAmount: data.depositAmount ?? 0,
+    totalPrice,
+    depositAmount,
     paymentStatus: data.paymentStatus ?? 'pending',
     status: data.status ?? 'confirmed',
     notes: data.notes,
@@ -224,6 +254,15 @@ export async function reactivateBooking(id: string, demoSessionId?: string): Pro
     throw new Error('No se encontró la reserva o no tenés permisos para reactivarla.');
   }
 
+  const court = await Court.findById(bookingToReactivate.court);
+  if (court) {
+    const allowed = court.allowedDurations || [60];
+    const duration = bookingToReactivate.durationMinutes || 60;
+    if (!allowed.includes(duration)) {
+      throw new Error('La duración de esta reserva ya no está permitida en la cancha.');
+    }
+  }
+
   // 2. Validamos solapamientos dentro del mismo contexto (demo vs real)
   const conflictFilter: BookingFilter = {
     court: bookingToReactivate.court,
@@ -277,13 +316,39 @@ export async function updateBooking(id: string, data: BookingInput, demoSessionI
     throw new Error('No se encontró la reserva o no tenés permisos para modificarla.');
   }
 
+  const court = await Court.findById(data.courtId);
+  if (!court || !court.isActive) {
+    throw new Error('La cancha seleccionada no existe o no está activa.');
+  }
+
+  const allowed = court.allowedDurations || [60];
+  const duration = data.durationMinutes ?? existingBooking.durationMinutes ?? 60;
+  if (!allowed.includes(duration)) {
+    throw new Error(`Esta cancha no permite reservas de ${duration} minutos.`);
+  }
+
+  if (!isValidStartTime(data.startTime)) {
+    throw new Error('El horario de inicio debe ser una hora exacta (HH:00).');
+  }
+
+  const endTime = calculateEndTime(data.startTime, duration);
+  if (timeToMinutes(endTime) > 1440) {
+    throw new Error('La reserva supera el horario de cierre del complejo.');
+  }
+
+  const totalPrice = court.pricePerHour * (duration / 60);
+  const depositAmount = data.depositAmount ?? 0;
+  if (depositAmount < 0 || depositAmount > totalPrice) {
+    throw new Error('La seña no puede ser negativa ni mayor que el precio total.');
+  }
+
   const conflictFilter: BookingFilter = {
     court: data.courtId,
     date: data.date,
     _id: { $ne: id },
     status: { $ne: 'cancelled' },
     $or: [
-      { startTime: { $lt: data.endTime }, endTime: { $gt: data.startTime } }
+      { startTime: { $lt: endTime }, endTime: { $gt: data.startTime } }
     ]
   };
 
@@ -303,11 +368,12 @@ export async function updateBooking(id: string, data: BookingInput, demoSessionI
     court: data.courtId,
     date: data.date,
     startTime: data.startTime,
-    endTime: data.endTime,
+    endTime,
+    durationMinutes: duration,
     clientName: data.clientName,
     clientPhone: data.clientPhone,
-    totalPrice: data.totalPrice,
-    depositAmount: data.depositAmount ?? 0,
+    totalPrice,
+    depositAmount,
     paymentStatus: data.paymentStatus ?? existingBooking.paymentStatus,
     notes: data.notes,
   };
