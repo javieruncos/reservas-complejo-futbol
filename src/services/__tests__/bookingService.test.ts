@@ -36,6 +36,7 @@ import {
   updateBookingStatus,
   cancelBooking,
   reactivateBooking,
+  updateBooking,
 } from '@/services/bookingService';
 
 const bookingInput: BookingInput = {
@@ -59,6 +60,29 @@ const bookingDoc = {
   startTime: '10:00',
   endTime: '11:00',
 };
+
+const existingBookingDoc = {
+  ...bookingDoc,
+  durationMinutes: 60,
+  status: 'confirmed' as const,
+  paymentStatus: 'pending' as const,
+  bookingScope: 'production',
+};
+
+const OCCUPANCY_CONFLICT_MESSAGE =
+  'El horario seleccionado ya está ocupado. Actualizá la agenda e intentá nuevamente.';
+
+function occupancyDuplicateError(keyPattern: Record<string, unknown> = {
+  court: 1,
+  date: 1,
+  bookingScope: 1,
+  occupiedSlots: 1,
+}) {
+  return Object.assign(
+    new Error('E11000 duplicate key error collection: reserva-canchas.bookings'),
+    { code: 11000, keyPattern }
+  );
+}
 
 function createFindChain(result: unknown) {
   const lean = vi.fn().mockResolvedValue(result);
@@ -245,29 +269,86 @@ describe('updateBookingStatus - aislamiento', () => {
 
     expect(findOneAndUpdateMock).toHaveBeenCalledWith(
       { _id: 'b1', demoSessionId: 'demo_x' },
-      { $set: { status: 'cancelled', paymentStatus: 'fully_paid' } },
+      {
+        $set: {
+          status: 'cancelled',
+          paymentStatus: 'fully_paid',
+          occupiedSlots: [],
+        },
+      },
       { new: true, runValidators: true }
     );
   });
 
-  it('modo real usa filtro sin demos', async () => {
+  it('modo real usa filtro sin demos y conserva la ocupación al completar', async () => {
+    findOneMock.mockResolvedValueOnce(existingBookingDoc);
     findOneAndUpdateMock.mockReturnValue(updateChain({ _id: 'b1' }));
 
     await updateBookingStatus('b1', 'completed');
 
+    expect(findOneMock).toHaveBeenCalledWith({
+      _id: 'b1',
+      demoSessionId: { $exists: false },
+      isDemoSeed: { $ne: true },
+    });
     expect(findOneAndUpdateMock).toHaveBeenCalledWith(
       { _id: 'b1', demoSessionId: { $exists: false }, isDemoSeed: { $ne: true } },
-      { $set: { status: 'completed' } },
+      {
+        $set: {
+          status: 'completed',
+          occupiedSlots: ['10:00'],
+          bookingScope: 'production',
+        },
+      },
       { new: true, runValidators: true }
     );
   });
 
   it('lanza error si no encuentra o no tiene permisos', async () => {
+    findOneMock.mockResolvedValueOnce(existingBookingDoc);
     findOneAndUpdateMock.mockReturnValue(updateChain(null));
 
     await expect(updateBookingStatus('b1', 'confirmed')).rejects.toThrow(
       'No se encontró la reserva o no tenés permisos para modificarla.'
     );
+  });
+
+  it('al reactivar vía cambio de estado recalcula la ocupación', async () => {
+    findOneMock
+      .mockResolvedValueOnce({
+        ...existingBookingDoc,
+        status: 'cancelled',
+        bookingScope: undefined,
+      })
+      .mockResolvedValueOnce(null);
+    findOneAndUpdateMock.mockReturnValue(
+      updateChain({ ...existingBookingDoc, status: 'confirmed' })
+    );
+
+    await updateBookingStatus('b1', 'confirmed', undefined, 'demo_x');
+
+    expect(findOneAndUpdateMock).toHaveBeenCalledWith(
+      { _id: 'b1', demoSessionId: 'demo_x' },
+      {
+        $set: {
+          status: 'confirmed',
+          occupiedSlots: ['10:00'],
+          bookingScope: 'demo:demo_x',
+        },
+      },
+      { new: true, runValidators: true }
+    );
+  });
+
+  it('no reactiva por cambio de estado si el horario ya está ocupado', async () => {
+    findOneMock
+      .mockResolvedValueOnce({ ...existingBookingDoc, status: 'cancelled' })
+      .mockResolvedValueOnce({ _id: 'other' });
+
+    await expect(updateBookingStatus('b1', 'confirmed')).rejects.toThrow(
+      'Ese horario ya fue ocupado por otra reserva activa en este entorno.'
+    );
+    expect(findOneAndUpdateMock).not.toHaveBeenCalled();
   });
 });
 
@@ -279,7 +360,7 @@ describe('cancelBooking - aislamiento', () => {
 
     expect(findOneAndUpdateMock).toHaveBeenCalledWith(
       { _id: 'b1', demoSessionId: 'demo_x' },
-      { $set: { status: 'cancelled' } },
+      { $set: { status: 'cancelled', occupiedSlots: [] } },
       { new: true }
     );
   });
@@ -330,7 +411,13 @@ describe('reactivateBooking - aislamiento y conflictos', () => {
     });
     expect(findOneAndUpdateMock).toHaveBeenCalledWith(
       { _id: 'b1', demoSessionId: 'demo_x' },
-      { $set: { status: 'confirmed' } },
+      {
+        $set: {
+          status: 'confirmed',
+          occupiedSlots: ['10:00'],
+          bookingScope: 'demo:demo_x',
+        },
+      },
       { new: true }
     );
   });
@@ -421,5 +508,253 @@ describe('createBooking - duraciones variables y reglas de backend', () => {
         durationMinutes: 120,
       })
     ).rejects.toThrow('La reserva supera el horario de cierre del complejo.');
+  });
+});
+
+describe('createBooking - ocupación y ámbito', () => {
+  it('asigna bookingScope "production" en producción', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b1' });
+
+    await createBooking(bookingInput);
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.bookingScope).toBe('production');
+  });
+
+  it('asigna bookingScope "demo:<demoSessionId>" en Preview', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b1' });
+
+    await createBooking(bookingInput, 'demo_abc');
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.bookingScope).toBe('demo:demo_abc');
+  });
+
+  it('dos sesiones Preview distintas reciben ámbitos distintos', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b1' });
+
+    await createBooking(bookingInput, 'demo_a');
+    await createBooking(bookingInput, 'demo_b');
+
+    const scopes = bookingCtor.mock.calls.map(
+      ([data]) => (data as Record<string, unknown>).bookingScope
+    );
+    expect(scopes).toEqual(['demo:demo_a', 'demo:demo_b']);
+  });
+
+  it('no asigna ámbitos de semilla y excluye semillas de las escrituras', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b1' });
+
+    await createBooking(bookingInput);
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.bookingScope).toBe('production');
+    expect(arg.bookingScope).not.toBe('seed');
+    expect(findOneMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        demoSessionId: { $exists: false },
+        isDemoSeed: { $ne: true },
+      })
+    );
+  });
+
+  it('una reserva de 10:00 a 11:00 ocupa solo ["10:00"]', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b1' });
+
+    await createBooking(bookingInput);
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.occupiedSlots).toEqual(['10:00']);
+  });
+
+  it('una reserva de 10:00 a 11:30 ocupa ["10:00", "11:00"]', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b1' });
+
+    await createBooking({ ...bookingInput, durationMinutes: 90 });
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.occupiedSlots).toEqual(['10:00', '11:00']);
+  });
+
+  it('ignora bookingScope y occupiedSlots enviados por el cliente', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b1' });
+
+    const tampered = {
+      ...bookingInput,
+      bookingScope: 'hacked',
+      occupiedSlots: ['99:00'],
+    } as BookingInput;
+
+    await createBooking(tampered);
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.bookingScope).toBe('production');
+    expect(arg.occupiedSlots).toEqual(['10:00']);
+  });
+});
+
+describe('createBooking - errores de unicidad', () => {
+  it('traduce E11000 del índice de ocupación a un error controlado', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockRejectedValue(occupancyDuplicateError());
+
+    await expect(createBooking(bookingInput)).rejects.toThrow(
+      OCCUPANCY_CONFLICT_MESSAGE
+    );
+  });
+
+  it('propaga otros E11000 que no son del índice de ocupación', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockRejectedValue(occupancyDuplicateError({ email: 1 }));
+
+    await expect(createBooking(bookingInput)).rejects.toThrow(
+      'E11000 duplicate key error collection: reserva-canchas.bookings'
+    );
+  });
+
+  it('propaga errores de MongoDB ajenos al índice de ocupación', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockRejectedValue(
+      Object.assign(new Error('connection reset'), { code: 11600 })
+    );
+
+    await expect(createBooking(bookingInput)).rejects.toThrow('connection reset');
+  });
+});
+
+describe('updateBooking - ocupación y ámbito', () => {
+  it('recalcula endTime, occupiedSlots y conserva el ámbito', async () => {
+    findOneMock
+      .mockResolvedValueOnce(existingBookingDoc)
+      .mockResolvedValueOnce(null);
+    findOneAndUpdateMock.mockReturnValue(
+      updateChain({ ...existingBookingDoc, durationMinutes: 90 })
+    );
+
+    await updateBooking('b1', { ...bookingInput, durationMinutes: 90 });
+
+    expect(findOneAndUpdateMock).toHaveBeenCalledWith(
+      { _id: 'b1', demoSessionId: { $exists: false }, isDemoSeed: { $ne: true } },
+      {
+        $set: expect.objectContaining({
+          endTime: '11:30',
+          durationMinutes: 90,
+          occupiedSlots: ['10:00', '11:00'],
+          bookingScope: 'production',
+        }),
+      },
+      { new: true, runValidators: true }
+    );
+  });
+
+  it('determina el ámbito cuando la reserva no lo tiene', async () => {
+    findOneMock
+      .mockResolvedValueOnce({ ...existingBookingDoc, bookingScope: undefined })
+      .mockResolvedValueOnce(null);
+    findOneAndUpdateMock.mockReturnValue(updateChain({ ...existingBookingDoc }));
+
+    await updateBooking('b1', bookingInput, 'demo_z');
+
+    expect(findOneAndUpdateMock).toHaveBeenCalledWith(
+      { _id: 'b1', demoSessionId: 'demo_z' },
+      {
+        $set: expect.objectContaining({
+          bookingScope: 'demo:demo_z',
+          occupiedSlots: ['10:00'],
+        }),
+      },
+      { new: true, runValidators: true }
+    );
+  });
+
+  it('traduce E11000 del índice de ocupación al actualizar', async () => {
+    findOneMock
+      .mockResolvedValueOnce(existingBookingDoc)
+      .mockResolvedValueOnce(null);
+    findOneAndUpdateMock.mockReturnValue({
+      populate: vi.fn().mockRejectedValue(occupancyDuplicateError()),
+    });
+
+    await expect(updateBooking('b1', bookingInput)).rejects.toThrow(
+      OCCUPANCY_CONFLICT_MESSAGE
+    );
+  });
+});
+
+describe('reactivateBooking - ocupación y errores', () => {
+  it('restaura la ocupación y preserva el ámbito original', async () => {
+    findOneMock
+      .mockResolvedValueOnce({
+        ...existingBookingDoc,
+        status: 'cancelled',
+        bookingScope: 'demo:orig',
+      })
+      .mockResolvedValueOnce(null);
+    findOneAndUpdateMock.mockReturnValue(
+      updateChain({ ...existingBookingDoc, status: 'confirmed' })
+    );
+
+    await reactivateBooking('b1', 'demo_x');
+
+    expect(findOneAndUpdateMock).toHaveBeenCalledWith(
+      { _id: 'b1', demoSessionId: 'demo_x' },
+      {
+        $set: {
+          status: 'confirmed',
+          occupiedSlots: ['10:00'],
+          bookingScope: 'demo:orig',
+        },
+      },
+      { new: true }
+    );
+  });
+
+  it('traduce E11000 del índice de ocupación al reactivar', async () => {
+    findOneMock
+      .mockResolvedValueOnce({ ...existingBookingDoc, status: 'cancelled' })
+      .mockResolvedValueOnce(null);
+    findOneAndUpdateMock.mockReturnValue({
+      populate: vi.fn().mockRejectedValue(occupancyDuplicateError()),
+    });
+
+    await expect(reactivateBooking('b1')).rejects.toThrow(
+      OCCUPANCY_CONFLICT_MESSAGE
+    );
+  });
+});
+
+describe('cancelBooking - ocupación', () => {
+  it('al cancelar vacía occupiedSlots para liberar el horario', async () => {
+    findOneAndUpdateMock.mockReturnValue(
+      updateChain({ _id: 'b1', status: 'cancelled', occupiedSlots: [] })
+    );
+
+    await cancelBooking('b1');
+
+    expect(findOneAndUpdateMock).toHaveBeenCalledWith(
+      { _id: 'b1', demoSessionId: { $exists: false }, isDemoSeed: { $ne: true } },
+      { $set: { status: 'cancelled', occupiedSlots: [] } },
+      { new: true }
+    );
+  });
+});
+
+describe('createBooking - intervalos adyacentes', () => {
+  it('una reserva de 11:00 a 12:00 no choca con una de 10:00 a 11:00', async () => {
+    findOneMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ _id: 'b2' });
+
+    await createBooking({ ...bookingInput, startTime: '11:00', endTime: '12:00' });
+
+    const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.occupiedSlots).toEqual(['11:00']);
+    expect(saveMock).toHaveBeenCalled();
   });
 });

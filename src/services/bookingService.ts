@@ -2,7 +2,12 @@ import connectDB from '@/lib/db';
 import { Booking, IBooking } from '@/models/Booking';
 import { Court } from '@/models/Court';
 import { BookingInput } from '@/schemas/booking.schema';
-import { calculateEndTime, timeToMinutes, isValidStartTime } from '@/lib/dashboard';
+import {
+  calculateEndTime,
+  timeToMinutes,
+  isValidStartTime,
+  getOccupiedSlots,
+} from '@/lib/dashboard';
 
 type BookingFilter = {
   date?: string;
@@ -31,7 +36,83 @@ type BookingDocInput = {
   notes?: string;
   demoSessionId?: string;
   expiresAt?: Date;
+  occupiedSlots: string[];
+  bookingScope?: string;
 };
+
+const OCCUPANCY_INDEX_FIELDS = ['court', 'date', 'bookingScope', 'occupiedSlots'];
+const OCCUPANCY_INDEX_NAME = 'court_1_date_1_bookingScope_1_occupiedSlots_1';
+const OCCUPANCY_CONFLICT_MESSAGE =
+  'El horario seleccionado ya está ocupado. Actualizá la agenda e intentá nuevamente.';
+const REACTIVATION_CONFLICT_MESSAGE =
+  'Ese horario ya fue ocupado por otra reserva activa en este entorno.';
+
+function getBookingScope(demoSessionId?: string): string {
+  return demoSessionId ? `demo:${demoSessionId}` : 'production';
+}
+
+function applyScopeToFilter(filter: BookingFilter, demoSessionId?: string): void {
+  if (demoSessionId) {
+    filter.demoSessionId = demoSessionId;
+  } else {
+    filter.demoSessionId = { $exists: false };
+    filter.isDemoSeed = { $ne: true };
+  }
+}
+
+function isOccupancyDuplicateKeyError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+
+  const err = error as {
+    code?: number;
+    keyPattern?: Record<string, unknown>;
+    message?: string;
+    errmsg?: string;
+  };
+
+  if (err.code !== 11000) return false;
+
+  if (err.keyPattern && typeof err.keyPattern === 'object') {
+    return OCCUPANCY_INDEX_FIELDS.every((field) => field in err.keyPattern!);
+  }
+
+  const text = `${err.message ?? ''} ${err.errmsg ?? ''}`;
+  return text.includes(OCCUPANCY_INDEX_NAME);
+}
+
+async function translateOccupancyError<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (isOccupancyDuplicateKeyError(error)) {
+      throw new Error(OCCUPANCY_CONFLICT_MESSAGE);
+    }
+    throw error;
+  }
+}
+
+async function assertNoOccupancyConflict(
+  court: IBooking['court'],
+  date: string,
+  startTime: string,
+  endTime: string,
+  excludeId: string,
+  demoSessionId?: string
+): Promise<void> {
+  const conflictFilter: BookingFilter = {
+    court,
+    date,
+    _id: { $ne: excludeId },
+    status: { $ne: 'cancelled' },
+    $or: [{ startTime: { $lt: endTime }, endTime: { $gt: startTime } }],
+  };
+  applyScopeToFilter(conflictFilter, demoSessionId);
+
+  const conflict = await Booking.findOne(conflictFilter);
+  if (conflict) {
+    throw new Error(REACTIVATION_CONFLICT_MESSAGE);
+  }
+}
 
 export async function getBookingsByDate(date: string, demoSessionId?: string): Promise<IBooking[]> {
   await connectDB();
@@ -164,6 +245,8 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
     paymentStatus: data.paymentStatus ?? 'pending',
     status: data.status ?? 'confirmed',
     notes: data.notes,
+    occupiedSlots: getOccupiedSlots(data.startTime, endTime),
+    bookingScope: getBookingScope(demoSessionId),
   };
 
   // Si la petición viene de una sesión preview, asignamos los campos de prueba y TTL
@@ -173,7 +256,7 @@ export async function createBooking(data: BookingInput, demoSessionId?: string):
   }
 
   const booking = new Booking(bookingData);
-  return booking.save();
+  return translateOccupancyError(() => booking.save());
 }
 
 export async function updateBookingStatus(
@@ -185,25 +268,55 @@ export async function updateBookingStatus(
   await connectDB();
 
   const filter: BookingFilter = { _id: id };
-
-  if (demoSessionId) {
-    filter.demoSessionId = demoSessionId;
-  } else {
-    filter.demoSessionId = { $exists: false };
-    filter.isDemoSeed = { $ne: true };
-  }
+  applyScopeToFilter(filter, demoSessionId);
 
   const updateData: {
     status: IBooking['status'];
     paymentStatus?: IBooking['paymentStatus'];
+    occupiedSlots?: string[];
+    bookingScope?: string;
   } = { status };
   if (paymentStatus) updateData.paymentStatus = paymentStatus;
 
-  const updatedBooking = await Booking.findOneAndUpdate(
-    filter,
-    { $set: updateData },
-    { new: true, runValidators: true }
-  ).populate('court', 'name type pricePerHour');
+  if (status === 'cancelled') {
+    // Las reservas canceladas no ocupan disponibilidad.
+    updateData.occupiedSlots = [];
+  } else {
+    const existingBooking = await Booking.findOne(filter);
+    if (!existingBooking) {
+      throw new Error('No se encontró la reserva o no tenés permisos para modificarla.');
+    }
+
+    const occupiedSlots = getOccupiedSlots(
+      existingBooking.startTime,
+      existingBooking.endTime
+    );
+    const bookingScope =
+      existingBooking.bookingScope ?? getBookingScope(demoSessionId);
+
+    if (existingBooking.status === 'cancelled') {
+      // Reactivación vía cambio de estado: no puede ocupar un horario ya tomado.
+      await assertNoOccupancyConflict(
+        existingBooking.court,
+        existingBooking.date,
+        existingBooking.startTime,
+        existingBooking.endTime,
+        id,
+        demoSessionId
+      );
+    }
+
+    updateData.occupiedSlots = occupiedSlots;
+    updateData.bookingScope = bookingScope;
+  }
+
+  const updatedBooking = await translateOccupancyError(() =>
+    Booking.findOneAndUpdate(
+      filter,
+      { $set: updateData },
+      { new: true, runValidators: true }
+    ).populate('court', 'name type pricePerHour')
+  );
 
   if (!updatedBooking) {
     throw new Error('No se encontró la reserva o no tenés permisos para modificarla.');
@@ -226,7 +339,7 @@ export async function cancelBooking(id: string, demoSessionId?: string): Promise
 
   const cancelledBooking = await Booking.findOneAndUpdate(
     filter,
-    { $set: { status: 'cancelled' } },
+    { $set: { status: 'cancelled', occupiedSlots: [] } },
     { new: true }
   ).populate('court', 'name type pricePerHour');
 
@@ -287,11 +400,20 @@ export async function reactivateBooking(id: string, demoSessionId?: string): Pro
     throw new Error('Ese horario ya fue ocupado por otra reserva activa en este entorno.');
   }
 
-  const reactivated = await Booking.findOneAndUpdate(
-    lookupFilter,
-    { $set: { status: 'confirmed' } },
-    { new: true }
-  ).populate('court', 'name type pricePerHour');
+  const occupiedSlots = getOccupiedSlots(
+    bookingToReactivate.startTime,
+    bookingToReactivate.endTime
+  );
+  const bookingScope =
+    bookingToReactivate.bookingScope ?? getBookingScope(demoSessionId);
+
+  const reactivated = await translateOccupancyError(() =>
+    Booking.findOneAndUpdate(
+      lookupFilter,
+      { $set: { status: 'confirmed', occupiedSlots, bookingScope } },
+      { new: true }
+    ).populate('court', 'name type pricePerHour')
+  );
 
   if (!reactivated) {
     throw new Error('No se pudo reactivar la reserva.');
@@ -364,6 +486,10 @@ export async function updateBooking(id: string, data: BookingInput, demoSessionI
     throw new Error('Ya existe otra reserva confirmada o activa en ese horario para esta cancha.');
   }
 
+  const occupiedSlots = getOccupiedSlots(data.startTime, endTime);
+  const bookingScope =
+    existingBooking.bookingScope ?? getBookingScope(demoSessionId);
+
   const updateData = {
     court: data.courtId,
     date: data.date,
@@ -376,13 +502,17 @@ export async function updateBooking(id: string, data: BookingInput, demoSessionI
     depositAmount,
     paymentStatus: data.paymentStatus ?? existingBooking.paymentStatus,
     notes: data.notes,
+    occupiedSlots,
+    bookingScope,
   };
 
-  const updatedBooking = await Booking.findOneAndUpdate(
-    lookupFilter,
-    { $set: updateData },
-    { new: true, runValidators: true }
-  ).populate('court', 'name type pricePerHour');
+  const updatedBooking = await translateOccupancyError(() =>
+    Booking.findOneAndUpdate(
+      lookupFilter,
+      { $set: updateData },
+      { new: true, runValidators: true }
+    ).populate('court', 'name type pricePerHour')
+  );
 
   if (!updatedBooking) {
     throw new Error('No se pudo actualizar la reserva.');

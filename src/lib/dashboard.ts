@@ -55,3 +55,33 @@ export function isOverlapping(
 ): boolean {
   return existingStart < newEnd && existingEnd > newStart;
 }
+
+export function getOccupiedSlots(startTime: string, endTime: string): string[] {
+  if (!isValidStartTime(startTime)) {
+    throw new Error('El horario de inicio debe ser una hora exacta (HH:00).');
+  }
+
+  const isEndFormatValid =
+    /^([01]\d|2[0-3]):([0-5]\d)$/.test(endTime) || endTime === '24:00';
+  if (!isEndFormatValid) {
+    throw new Error('El horario de fin tiene un formato inválido (HH:MM).');
+  }
+
+  const startMinutes = timeToMinutes(startTime);
+  const endMinutes = timeToMinutes(endTime);
+
+  if (endMinutes > 1440) {
+    throw new Error('El horario de fin no puede superar las 24:00.');
+  }
+
+  if (endMinutes <= startMinutes) {
+    throw new Error('El horario de fin debe ser posterior al horario de inicio.');
+  }
+
+  const slots: string[] = [];
+  for (let minute = Math.floor(startMinutes / 60) * 60; minute < endMinutes; minute += 60) {
+    slots.push(minutesToTime(minute));
+  }
+
+  return slots;
+}

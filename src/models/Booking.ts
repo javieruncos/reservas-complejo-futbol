@@ -18,6 +18,8 @@ export interface IBooking extends Document {
   demoSessionId?: string;
   isDemoSeed?: boolean;
   expiresAt?: Date;
+  occupiedSlots: string[];
+  bookingScope?: string;
 }
 
 const BookingSchema = new Schema<IBooking>(
@@ -45,6 +47,8 @@ const BookingSchema = new Schema<IBooking>(
     demoSessionId: { type: String, index: true },
     isDemoSeed: { type: Boolean, default: false },
     expiresAt: { type: Date },
+    occupiedSlots: { type: [String], default: [] },
+    bookingScope: { type: String },
   },
   {
     timestamps: true,
@@ -53,5 +57,18 @@ const BookingSchema = new Schema<IBooking>(
 
 // TTL: MongoDB elimina únicamente los documentos con `expiresAt` definido (reservas demo).
 BookingSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+// Ocupación: impide que dos reservas activas del mismo ámbito compartan un slot horario.
+// Las semillas no tienen `bookingScope`, por lo que quedan excluidas de este índice.
+BookingSchema.index(
+  { court: 1, date: 1, bookingScope: 1, occupiedSlots: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      bookingScope: { $exists: true, $type: 'string' },
+      status: { $in: ['confirmed', 'completed'] },
+    },
+  }
+);
 
 export const Booking = models.Booking || model<IBooking>('Booking', BookingSchema);
