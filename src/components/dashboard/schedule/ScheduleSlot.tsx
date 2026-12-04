@@ -29,7 +29,10 @@ export default function ScheduleSlot({
 
   if (booking && query && !matchesSearch) {
     return (
-      <div className="rounded-lg border border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center cursor-not-allowed select-none">
+      <div
+        className="flex items-center justify-center rounded-lg border border-[#262626] bg-[#0E0E0E] p-4 cursor-not-allowed select-none"
+        aria-hidden="true"
+      >
         <span className="text-[10px] font-mono text-[#262626] select-none">·</span>
       </div>
     );
@@ -40,9 +43,11 @@ export default function ScheduleSlot({
     const borderColor = isPaid ? "border-l-[#10B981]" : "border-l-[#F59E0B]";
 
     return (
-      <div
+      <button
+        type="button"
         onClick={() => onSelectBooking(booking)}
-        className={`rounded-lg border border-[#262626] bg-[#141414] p-4 border-l-4 ${borderColor} hover:bg-[#1C1C1C] transition-colors cursor-pointer flex flex-col justify-between shadow-sm`}
+        className={`w-full text-left rounded-lg border border-[#262626] bg-[#141414] p-4 border-l-4 ${borderColor} hover:bg-[#1C1C1C] transition-colors cursor-pointer flex flex-col justify-between shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60`}
+        aria-label={`Reserva de ${booking.clientName}, ${isPaid ? "pagado 100%" : "seña pendiente"}, por $${booking.totalPrice.toLocaleString("es-AR")}`}
       >
         <div>
           <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -60,7 +65,7 @@ export default function ScheduleSlot({
             </span>
           </div>
           <p className="text-xs text-[#9CA3AF] flex items-center gap-1.5">
-            <User className="size-3 text-[#4B5563]" />
+            <User className="size-3 text-[#4B5563]" aria-hidden="true" />
             <span>Tel: {booking.clientPhone}</span>
           </p>
           {booking.notes && (
@@ -78,14 +83,17 @@ export default function ScheduleSlot({
             ${booking.totalPrice.toLocaleString("es-AR")}
           </span>
         </div>
-      </div>
+      </button>
     );
   }
 
   // If search query is active, do not show available slots in matching/filtered rows
   if (query !== "") {
     return (
-      <div className="rounded-lg border border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center cursor-not-allowed select-none">
+      <div
+        className="flex items-center justify-center rounded-lg border border-[#262626] bg-[#0E0E0E] p-4 cursor-not-allowed select-none"
+        aria-hidden="true"
+      >
         <span className="text-[10px] font-mono text-[#262626] select-none">·</span>
       </div>
     );
@@ -93,11 +101,13 @@ export default function ScheduleSlot({
 
   // Empty slot - Available (cancelled bookings do not block or show here)
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onOpenCreate(court._id, timeSlot, nextHour, court.pricePerHour)}
-      className="rounded-lg border border-dashed border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center text-xs text-[#4B5563] hover:border-[#06B6D4] hover:text-[#06B6D4] hover:bg-[#141414] transition-all cursor-pointer group"
+      className="w-full rounded-lg border border-dashed border-[#262626] bg-[#0E0E0E] p-4 flex items-center justify-center text-xs text-[#4B5563] hover:border-[#06B6D4] hover:text-[#06B6D4] hover:bg-[#141414] transition-all cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+      aria-label={`Disponible en ${court.name} de ${timeSlot} a ${nextHour}`}
     >
       <span className="group-hover:scale-105 transition-transform">Disponible (+ Reservar)</span>
-    </div>
+    </button>
   );
 }

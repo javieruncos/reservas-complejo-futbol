@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, History, Search, X } from "lucide-react";
 import { reactivateBookingAction } from "@/actions/bookingActions";
 import { showErrorDialog, showSuccessToast } from "@/lib/alerts";
-import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+import MobileMenuButton from "@/components/dashboard/MobileMenuButton";
 import BookingHistoryTable, {
   type HistoryBooking,
 } from "@/components/dashboard/history/BookingHistoryTable";
@@ -103,18 +104,19 @@ export default function HistorialClient({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0A0A0A] font-sans text-[#F9FAFB] antialiased">
-      <DashboardSidebar user={user} active="history" />
-
+    <DashboardShell user={user} active="history">
       <main className="min-w-0 flex-1 bg-[#0A0A0A]">
-        <header className="border-b border-[#262626] bg-[#0E0E0E] px-4 py-5 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-[#9CA3AF] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Volver a la agenda
-          </Link>
+        <header className="border-b border-[#262626] bg-[#0E0E0E] px-4 py-5 text-[#F9FAFB] sm:px-6">
+          <div className="flex items-center gap-3">
+            <MobileMenuButton />
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-[#9CA3AF] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Volver a la agenda
+            </Link>
+          </div>
           <div className="mt-3">
             <h1 className="text-xl font-semibold tracking-tight text-[#F9FAFB] sm:text-2xl">
               Historial de reservas
@@ -216,6 +218,6 @@ export default function HistorialClient({
           )}
         </div>
       </main>
-    </div>
+    </DashboardShell>
   );
 }
