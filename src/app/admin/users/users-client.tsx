@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   Search,
   Check,
+  X,
 } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import MobileMenuButton from "@/components/dashboard/MobileMenuButton";
@@ -176,18 +177,29 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
         </header>
 
         {/* FILTERS & SEARCH BAR */}
-        <div className="bg-[#131313] border-b border-[#262626] px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="bg-[#131313] border-b border-[#262626] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             {/* Search input */}
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-2.5 size-4 text-[#4B5563]" />
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-3 size-4 text-[#6B7280]" aria-hidden="true" />
               <input
                 type="text"
                 placeholder="Buscar por nombre o email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9 rounded-md border border-[#262626] bg-[#141414] pl-9 pr-4 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
+                className="w-full h-10 rounded-md border border-[#262626] bg-[#141414] pl-9 pr-10 text-xs text-[#F9FAFB] placeholder-[#6B7280] focus:border-[#06B6D4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Limpiar búsqueda"
+                  title="Limpiar búsqueda"
+                  className="absolute right-0 top-0 flex size-10 items-center justify-center text-[#9CA3AF] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             {/* Role filters */}
@@ -201,7 +213,7 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
                 <button
                   key={r.value}
                   onClick={() => setRoleFilter(r.value)}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60 ${
                     roleFilter === r.value ? "bg-[#06B6D4]/15 text-[#22D3EE] border border-[#06B6D4]/30" : "text-[#9CA3AF] hover:text-white"
                   }`}
                 >
@@ -220,7 +232,7 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
                 <button
                   key={s.value}
                   onClick={() => setStatusFilter(s.value as any)}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60 ${
                     statusFilter === s.value ? "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30" : "text-[#9CA3AF] hover:text-white"
                   }`}
                 >
@@ -237,7 +249,7 @@ export default function UsersClient({ initialUsers, user }: UsersClientProps) {
                 setRoleFilter("all");
                 setStatusFilter("all");
               }}
-              className="text-xs text-[#06B6D4] hover:underline"
+              className="text-xs text-[#06B6D4] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60 rounded"
             >
               Restablecer filtros
             </button>
