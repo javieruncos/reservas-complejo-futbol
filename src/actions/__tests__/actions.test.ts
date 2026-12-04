@@ -128,6 +128,7 @@ const validBookingInput: BookingInput = {
   date: '2026-11-28',
   startTime: '10:00',
   endTime: '11:00',
+  durationMinutes: 60,
   clientName: 'Juan Pérez',
   clientPhone: '1122334455',
   totalPrice: 1000,

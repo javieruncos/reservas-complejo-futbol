@@ -68,6 +68,7 @@ export default function useBookingForm({ initialCourtId }: UseBookingFormOptions
       date,
       startTime: newStartTime,
       endTime: newEndTime,
+      durationMinutes: Number(durationMode),
       clientName: newClientName,
       clientPhone: newClientPhone,
       totalPrice: Number(newTotalPrice),

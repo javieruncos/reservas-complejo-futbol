@@ -3,8 +3,11 @@ import { z } from 'zod';
 export const bookingSchema = z.object({
   courtId: z.string().min(1, 'Debes seleccionar una cancha'),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato de fecha inválido (YYYY-MM-DD)'),
-  startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
-  endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):00$/, 'El horario de inicio debe ser una hora exacta (HH:00)'),
+  endTime: z.string().regex(/^([01]\d|2[0-3]|24):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
+  durationMinutes: z.number().int().refine((val) => [60, 90, 120].includes(val), {
+    message: 'La duración debe ser 60, 90 o 120 minutos',
+  }).optional().default(60),
   clientName: z.string().min(2, 'El nombre del cliente es obligatorio'),
   clientPhone: z
     .string()
@@ -21,6 +24,6 @@ export const bookingSchema = z.object({
 }).refine((data) => data.depositAmount <= data.totalPrice, {
   message: 'La seña no puede ser mayor que el precio total',
   path: ['depositAmount'],
-});;
+});
 
 export type BookingInput = z.infer<typeof bookingSchema>;
