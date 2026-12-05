@@ -39,15 +39,41 @@ export default function ScheduleSlot({
   }
 
   if (booking) {
-    const isPaid = booking.paymentStatus === "fully_paid";
-    const borderColor = isPaid ? "border-l-[#10B981]" : "border-l-[#F59E0B]";
+    const paymentStatus = booking.paymentStatus || "pending";
+    const borderColor =
+      paymentStatus === "fully_paid"
+        ? "border-l-[#10B981]"
+        : paymentStatus === "deposit_paid"
+        ? "border-l-[#06B6D4]"
+        : "border-l-[#F59E0B]";
+
+    const badgeStyle =
+      paymentStatus === "fully_paid"
+        ? "bg-[#10B981]/10 text-[#34D399] border-[#10B981]/30"
+        : paymentStatus === "deposit_paid"
+        ? "bg-[#06B6D4]/10 text-[#22D3EE] border-[#06B6D4]/30"
+        : "bg-[#F59E0B]/10 text-[#FBBF24] border-[#F59E0B]/30";
+
+    const paymentLabel =
+      paymentStatus === "fully_paid"
+        ? "Pagado 100%"
+        : paymentStatus === "deposit_paid"
+        ? "Seña abonada"
+        : "Seña pendiente";
+
+    const ariaPaymentText =
+      paymentStatus === "fully_paid"
+        ? "pagado 100%"
+        : paymentStatus === "deposit_paid"
+        ? "seña abonada"
+        : "seña pendiente";
 
     return (
       <button
         type="button"
         onClick={() => onSelectBooking(booking)}
         className={`w-full text-left rounded-lg border border-[#262626] bg-[#141414] p-4 border-l-4 ${borderColor} hover:bg-[#1C1C1C] transition-colors cursor-pointer flex flex-col justify-between shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60`}
-        aria-label={`Reserva de ${booking.clientName}, ${isPaid ? "pagado 100%" : "seña pendiente"}, por $${booking.totalPrice.toLocaleString("es-AR")}`}
+        aria-label={`Reserva de ${booking.clientName}, ${ariaPaymentText}, por $${booking.totalPrice.toLocaleString("es-AR")}`}
       >
         <div>
           <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -55,13 +81,9 @@ export default function ScheduleSlot({
               {booking.clientName}
             </h4>
             <span
-              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border uppercase ${
-                isPaid
-                  ? "bg-[#10B981]/10 text-[#34D399] border-[#10B981]/30"
-                  : "bg-[#F59E0B]/10 text-[#FBBF24] border-[#F59E0B]/30"
-              }`}
+              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border uppercase ${badgeStyle}`}
             >
-              {isPaid ? "Pagado 100%" : "Seña Pendiente"}
+              {paymentLabel}
             </span>
           </div>
           <p className="text-xs text-[#9CA3AF] flex items-center gap-1.5">
