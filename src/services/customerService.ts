@@ -1,7 +1,14 @@
 import { Customer } from "./../models/Customer";
 import connectDB from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import type { CustomerInput } from "@/schemas/customer.schema";
+import {
+  customerSchema,
+  UpdateCustomerInput,
+  type CustomerInput,
+} from "@/schemas/customer.schema";
+import { string, success } from "zod";
+import { flightRouterStateSchema } from "next/dist/server/app-render/types";
+import { NormalizeError } from "next/dist/shared/lib/utils";
 
 export async function createCustomer(data: CustomerInput) {
   await connectDB();
@@ -74,4 +81,38 @@ export const findCustomers = async (search: string) => {
   return Customer.find({
     $and: [filter, searchConditions],
   });
+};
+
+export const updateCustomer = async (id: string, data: UpdateCustomerInput) => {
+  await connectDB();
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("No estás autenticado.");
+  }
+
+  if (user.role === "preview" && !user.demoSessionId) {
+    throw new Error("La sesión de demostración no es válida.");
+  }
+
+  const filter =
+    user.role === "preview"
+      ? { demoSessionId: user.demoSessionId }
+      : { demoSessionId: { $exists: false } };
+
+  const customer = await Customer.findOne({
+    _id: id,
+    ...filter,
+  });
+
+  if (!customer) {
+    throw new Error("Cliente no encontrado.");
+  }
+
+  customer.name = data.name;
+  customer.phone = data.phone;
+  customer.normalizedPhone = data.phone.replace(/\D/g, "");
+
+  return customer.save();
 };
