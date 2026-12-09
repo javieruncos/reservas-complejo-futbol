@@ -5,5 +5,7 @@ export const customerSchema = z.object({
     phone:z.string().trim().min(7, "el telefono debe tener como minimo 7 caracteres"),
 })
 
+export const customerSearchSchema = z.string();
+
 
 export type CustomerInput = z.infer<typeof customerSchema>

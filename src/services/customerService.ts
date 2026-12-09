@@ -36,3 +36,42 @@ export async function createCustomer(data: CustomerInput) {
 
   return customerDataSave.save();
 }
+
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export const findCustomers = async (search: string) => {
+  search = search.trim();
+  await connectDB();
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("No estás autenticado.");
+  }
+
+  if (user.role === "preview" && !user.demoSessionId) {
+    throw new Error("La sesión de demostración no es válida.");
+  }
+
+  const filter =
+    user.role === "preview"
+      ? { demoSessionId: user.demoSessionId }
+      : { demoSessionId: { $exists: false } };
+
+  const normalizedSearch = search.replace(/\D/g, "");
+
+  const searchConditions = {
+    $or: [
+      { name: { $regex: escapeRegex(search), $options: "i" } },
+      ...(normalizedSearch
+        ? [{ normalizedPhone: { $regex: normalizedSearch } }]
+        : []),
+    ],
+  };
+
+  return Customer.find({
+    $and: [filter, searchConditions],
+  });
+};
