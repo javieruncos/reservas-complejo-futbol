@@ -320,19 +320,21 @@ export default function CustomersClient({
                     key={customer._id}
                     className="hover:bg-[#1A1A1A] transition-colors"
                   >
-                    <td className="px-6 py-4 font-medium text-[#F9FAFB] flex items-center gap-3">
-                      <div className="size-8 rounded-full bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-xs font-bold text-[#06B6D4] shrink-0">
-                        {customer.name ? customer.name.substring(0, 2).toUpperCase() : "CL"}
-                      </div>
-                      <div>
+                    <td className="px-6 py-4 font-medium text-[#F9FAFB]">
+                      <div className="flex items-center gap-3">
+                        <div className="size-8 rounded-full bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-xs font-bold text-[#06B6D4] shrink-0">
+                          {customer.name ? customer.name.substring(0, 2).toUpperCase() : "CL"}
+                        </div>
                         <span className="font-semibold text-[#F9FAFB]">
                           {customer.name}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 font-mono text-[#9CA3AF] flex items-center gap-1.5 pt-5">
-                      <Phone className="size-3.5 text-[#6B7280]" />
-                      {customer.phone}
+                    <td className="px-6 py-4 font-mono text-[#9CA3AF]">
+                      <div className="flex items-center gap-1.5">
+                        <Phone className="size-3.5 text-[#6B7280] shrink-0" />
+                        <span>{customer.phone}</span>
+                      </div>
                     </td>
                     <td className="px-6 py-4 font-mono text-[#6B7280]">
                       {customer.createdAt
