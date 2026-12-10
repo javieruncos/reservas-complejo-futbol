@@ -1,5 +1,4 @@
-import { updateCustomerSchema } from "./../schemas/customer.schema";
-("use server");
+'use server';
 
 import {
   formatZodErrors,
@@ -7,15 +6,16 @@ import {
   type ActionResponse,
 } from "@/lib/action-utils";
 import { getCurrentUser } from "@/lib/auth";
-import { Customer } from "@/models/Customer";
 import {
   customerSchema,
   customerSearchSchema,
+  updateCustomerSchema,
 } from "@/schemas/customer.schema";
-import { createCustomer, findCustomers, updateCustomer } from "@/services/customerService";
-import { error } from "console";
-import { NormalizeError } from "next/dist/shared/lib/utils";
-import { string, success } from "zod";
+import {
+  createCustomer,
+  findCustomers,
+  updateCustomer,
+} from "@/services/customerService";
 
 export const createCustomerAction = async (
   formData: unknown,
@@ -83,31 +83,31 @@ export const findCustomersAction = async (
   }
 };
 
-export const updateCustomerAction = async (formaData: unknown): Promise<ActionResponse<unknown>> => {
+export const updateCustomerAction = async (
+  formData: unknown,
+): Promise<ActionResponse<unknown>> => {
   const user = await getCurrentUser();
   if (!user) {
-    return { success: false, error: "No Autorizado" };
+    return { success: false, error: "No autorizado" };
   }
 
-  const result = updateCustomerSchema.safeParse(formaData)
+  const result = updateCustomerSchema.safeParse(formData);
 
-  if(!result.success){
-    return {success:false , error:formatZodErrors(result.error.issues)}
+  if (!result.success) {
+    return { success: false, error: formatZodErrors(result.error.issues) };
   }
 
   try {
-    const updatedCustomer = await updateCustomer( result.data.id, result.data)
+    const updatedCustomer = await updateCustomer(result.data.id, result.data);
 
     return {
-      success:true,
-      data:JSON.parse(JSON.stringify(updatedCustomer))
-    }
-
+      success: true,
+      data: JSON.parse(JSON.stringify(updatedCustomer)),
+    };
   } catch (error) {
-     return {
-    success: false,
-    error: getErrorMessage(error, "Error al actualizar el cliente."),
-  };
+    return {
+      success: false,
+      error: getErrorMessage(error, "Error al actualizar el cliente."),
+    };
   }
-
 };
