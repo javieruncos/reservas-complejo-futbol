@@ -1,4 +1,5 @@
-"use server";
+import { updateCustomerSchema } from "./../schemas/customer.schema";
+("use server");
 
 import {
   formatZodErrors,
@@ -6,11 +7,15 @@ import {
   type ActionResponse,
 } from "@/lib/action-utils";
 import { getCurrentUser } from "@/lib/auth";
+import { Customer } from "@/models/Customer";
 import {
   customerSchema,
   customerSearchSchema,
 } from "@/schemas/customer.schema";
-import { createCustomer, findCustomers } from "@/services/customerService";
+import { createCustomer, findCustomers, updateCustomer } from "@/services/customerService";
+import { error } from "console";
+import { NormalizeError } from "next/dist/shared/lib/utils";
+import { string, success } from "zod";
 
 export const createCustomerAction = async (
   formData: unknown,
@@ -45,7 +50,9 @@ export const createCustomerAction = async (
   }
 };
 
-export const findCustomersAction = async (search: string): Promise<ActionResponse<unknown>> => {
+export const findCustomersAction = async (
+  search: string,
+): Promise<ActionResponse<unknown>> => {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -74,4 +81,33 @@ export const findCustomersAction = async (search: string): Promise<ActionRespons
       error: getErrorMessage(error, "Error al buscar clientes."),
     };
   }
+};
+
+export const updateCustomerAction = async (formaData: unknown): Promise<ActionResponse<unknown>> => {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: "No Autorizado" };
+  }
+
+  const result = updateCustomerSchema.safeParse(formaData)
+
+  if(!result.success){
+    return {success:false , error:formatZodErrors(result.error.issues)}
+  }
+
+  try {
+    const updatedCustomer = await updateCustomer( result.data.id, result.data)
+
+    return {
+      success:true,
+      data:JSON.parse(JSON.stringify(updatedCustomer))
+    }
+
+  } catch (error) {
+     return {
+    success: false,
+    error: getErrorMessage(error, "Error al actualizar el cliente."),
+  };
+  }
+
 };
