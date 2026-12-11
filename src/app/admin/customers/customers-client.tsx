@@ -306,7 +306,7 @@ export default function CustomersClient({
         ) : (
           <div className="rounded-xl border border-[#262626] bg-[#141414] overflow-hidden shadow-sm">
             <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
+              <table className="w-full min-w-160 text-left text-xs">
                 <thead className="bg-[#0E0E0E] text-[#6B7280] font-mono uppercase tracking-wider border-b border-[#262626]">
                   <tr>
                     <th className="px-4 sm:px-6 py-3 font-semibold">Cliente</th>
