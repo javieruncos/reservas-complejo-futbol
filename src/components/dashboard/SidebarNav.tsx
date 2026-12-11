@@ -3,13 +3,14 @@
 import Link from "next/link";
 import {
   Calendar,
+  Contact,
   History,
   LayoutDashboard,
   Users,
   type LucideIcon,
 } from "lucide-react";
 
-export type SidebarActive = "dashboard" | "history" | "courts" | "users";
+export type SidebarActive = "dashboard" | "history" | "courts" | "users" | "customers";
 
 interface NavItem {
   key: SidebarActive;
@@ -47,6 +48,13 @@ const NAV_ITEMS: NavItem[] = [
     label: "Usuarios",
     title: "Usuarios",
     icon: Users,
+  },
+  {
+    key: "customers",
+    href: "/admin/customers",
+    label: "Clientes",
+    title: "Clientes",
+    icon: Contact,
   },
 ];
 
