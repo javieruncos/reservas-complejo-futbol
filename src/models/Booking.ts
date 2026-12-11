@@ -1,4 +1,4 @@
-import { Schema, model, models, Document, Types } from 'mongoose';
+import { Schema, model, models, Document, Types } from "mongoose";
 
 export interface IBooking extends Document {
   court: Types.ObjectId;
@@ -10,8 +10,8 @@ export interface IBooking extends Document {
   clientPhone: string;
   totalPrice: number;
   depositAmount: number;
-  paymentStatus: 'pending' | 'deposit_paid' | 'fully_paid';
-  status: 'confirmed' | 'cancelled' | 'completed';
+  paymentStatus: "pending" | "deposit_paid" | "fully_paid";
+  status: "confirmed" | "cancelled" | "completed";
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -20,28 +20,34 @@ export interface IBooking extends Document {
   expiresAt?: Date;
   occupiedSlots: string[];
   bookingScope?: string;
+  customerId?: Types.ObjectId;
 }
 
 const BookingSchema = new Schema<IBooking>(
   {
-    court: { type: Schema.Types.ObjectId, ref: 'Court', required: true },
+    court: { type: Schema.Types.ObjectId, ref: "Court", required: true },
     date: { type: String, required: true },
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
-    durationMinutes: { type: Number, required: true, default: 60, enum: [60, 90, 120] },
+    durationMinutes: {
+      type: Number,
+      required: true,
+      default: 60,
+      enum: [60, 90, 120],
+    },
     clientName: { type: String, required: true, trim: true },
     clientPhone: { type: String, required: true, trim: true },
     totalPrice: { type: Number, required: true, min: 0 },
     depositAmount: { type: Number, required: true, default: 0, min: 0 },
     paymentStatus: {
       type: String,
-      enum: ['pending', 'deposit_paid', 'fully_paid'],
-      default: 'pending',
+      enum: ["pending", "deposit_paid", "fully_paid"],
+      default: "pending",
     },
     status: {
       type: String,
-      enum: ['confirmed', 'cancelled', 'completed'],
-      default: 'confirmed',
+      enum: ["confirmed", "cancelled", "completed"],
+      default: "confirmed",
     },
     notes: { type: String, trim: true },
     demoSessionId: { type: String, index: true },
@@ -49,10 +55,15 @@ const BookingSchema = new Schema<IBooking>(
     expiresAt: { type: Date },
     occupiedSlots: { type: [String], default: [] },
     bookingScope: { type: String },
+    customerId: {
+      type: Schema.Types.ObjectId,
+      ref: "Customer",
+      required: false,
+    },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // TTL: MongoDB elimina únicamente los documentos con `expiresAt` definido (reservas demo).
@@ -65,10 +76,11 @@ BookingSchema.index(
   {
     unique: true,
     partialFilterExpression: {
-      bookingScope: { $exists: true, $type: 'string' },
-      status: { $in: ['confirmed', 'completed'] },
+      bookingScope: { $exists: true, $type: "string" },
+      status: { $in: ["confirmed", "completed"] },
     },
-  }
+  },
 );
 
-export const Booking = models.Booking || model<IBooking>('Booking', BookingSchema);
+export const Booking =
+  models.Booking || model<IBooking>("Booking", BookingSchema);
