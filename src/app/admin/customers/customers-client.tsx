@@ -277,7 +277,7 @@ export default function CustomersClient({
       </div>
 
       {/* CUSTOMERS TABLE / CONTENT */}
-      <div className="flex-1 p-6 overflow-auto">
+      <div className="flex-1 p-4 sm:p-6 overflow-auto">
         {customers.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <Contact className="size-12 text-[#4B5563] mb-3" />
@@ -305,59 +305,61 @@ export default function CustomersClient({
           </div>
         ) : (
           <div className="rounded-xl border border-[#262626] bg-[#141414] overflow-hidden shadow-sm">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#0E0E0E] text-[#6B7280] font-mono uppercase tracking-wider border-b border-[#262626]">
-                <tr>
-                  <th className="px-6 py-3 font-semibold">Cliente</th>
-                  <th className="px-6 py-3 font-semibold">Teléfono</th>
-                  <th className="px-6 py-3 font-semibold">Fecha de registro</th>
-                  <th className="px-6 py-3 font-semibold text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#262626]">
-                {customers.map((customer) => (
-                  <tr
-                    key={customer._id}
-                    className="hover:bg-[#1A1A1A] transition-colors"
-                  >
-                    <td className="px-6 py-4 font-medium text-[#F9FAFB]">
-                      <div className="flex items-center gap-3">
-                        <div className="size-8 rounded-full bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-xs font-bold text-[#06B6D4] shrink-0">
-                          {customer.name ? customer.name.substring(0, 2).toUpperCase() : "CL"}
-                        </div>
-                        <span className="font-semibold text-[#F9FAFB]">
-                          {customer.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 font-mono text-[#9CA3AF]">
-                      <div className="flex items-center gap-1.5">
-                        <Phone className="size-3.5 text-[#6B7280] shrink-0" />
-                        <span>{customer.phone}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 font-mono text-[#6B7280]">
-                      {customer.createdAt
-                        ? new Date(customer.createdAt).toLocaleDateString("es-AR", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                          })
-                        : "N/D"}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => openEditModal(customer)}
-                        className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5"
-                      >
-                        <Edit className="size-3.5" />
-                        Editar
-                      </button>
-                    </td>
+            <div className="w-full overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-xs">
+                <thead className="bg-[#0E0E0E] text-[#6B7280] font-mono uppercase tracking-wider border-b border-[#262626]">
+                  <tr>
+                    <th className="px-4 sm:px-6 py-3 font-semibold">Cliente</th>
+                    <th className="px-4 sm:px-6 py-3 font-semibold">Teléfono</th>
+                    <th className="px-4 sm:px-6 py-3 font-semibold">Fecha de registro</th>
+                    <th className="px-4 sm:px-6 py-3 font-semibold text-right">Acciones</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#262626]">
+                  {customers.map((customer) => (
+                    <tr
+                      key={customer._id}
+                      className="hover:bg-[#1A1A1A] transition-colors"
+                    >
+                      <td className="px-4 sm:px-6 py-3.5 sm:py-4 font-medium text-[#F9FAFB] whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <div className="size-8 rounded-full bg-[#1C1C1C] border border-[#333333] flex items-center justify-center text-xs font-bold text-[#06B6D4] shrink-0">
+                            {customer.name ? customer.name.substring(0, 2).toUpperCase() : "CL"}
+                          </div>
+                          <span className="font-semibold text-[#F9FAFB]">
+                            {customer.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 sm:px-6 py-3.5 sm:py-4 font-mono text-[#9CA3AF] whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <Phone className="size-3.5 text-[#6B7280] shrink-0" />
+                          <span>{customer.phone}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 sm:px-6 py-3.5 sm:py-4 font-mono text-[#6B7280] whitespace-nowrap">
+                        {customer.createdAt
+                          ? new Date(customer.createdAt).toLocaleDateString("es-AR", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                            })
+                          : "N/D"}
+                      </td>
+                      <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-right whitespace-nowrap">
+                        <button
+                          onClick={() => openEditModal(customer)}
+                          className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5"
+                        >
+                          <Edit className="size-3.5" />
+                          Editar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
