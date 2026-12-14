@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { BookingInput } from '@/schemas/booking.schema';
 
-const { findMock, findOneMock, findOneAndUpdateMock, saveMock, bookingCtor, courtFindByIdMock } = vi.hoisted(
+const { findMock, findOneMock, findOneAndUpdateMock, saveMock, bookingCtor, courtFindByIdMock, getCurrentUserMock } = vi.hoisted(
   () => ({
     findMock: vi.fn(),
     findOneMock: vi.fn(),
@@ -9,8 +9,13 @@ const { findMock, findOneMock, findOneAndUpdateMock, saveMock, bookingCtor, cour
     saveMock: vi.fn(),
     bookingCtor: vi.fn(),
     courtFindByIdMock: vi.fn(),
+    getCurrentUserMock: vi.fn(),
   })
 );
+
+vi.mock('@/lib/auth', () => ({
+  getCurrentUser: getCurrentUserMock,
+}));
 
 vi.mock('@/models/Booking', () => {
   const Booking = Object.assign(
@@ -101,6 +106,7 @@ function updateChain(result: unknown) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  getCurrentUserMock.mockResolvedValue({ role: 'admin' });
   courtFindByIdMock.mockResolvedValue({
     _id: 'court_1',
     isActive: true,
@@ -111,11 +117,12 @@ beforeEach(() => {
 
 describe('createBooking - aislamiento demo/real', () => {
   it('en modo preview agrega demoSessionId y expiresAt a ~30 minutos', async () => {
+    getCurrentUserMock.mockResolvedValue({ role: 'preview', demoSessionId: 'demo_x' });
     findOneMock.mockResolvedValue(null);
     saveMock.mockResolvedValue({ _id: 'b1' });
 
     const before = Date.now();
-    await createBooking(bookingInput, 'demo_x');
+    await createBooking(bookingInput);
     const after = Date.now();
 
     expect(findOneMock).toHaveBeenCalledWith(
@@ -154,9 +161,10 @@ describe('createBooking - aislamiento demo/real', () => {
   });
 
   it('lanza error ante solapamiento y no guarda', async () => {
+    getCurrentUserMock.mockResolvedValue({ role: 'preview', demoSessionId: 'demo_x' });
     findOneMock.mockResolvedValue({ _id: 'existing' });
 
-    await expect(createBooking(bookingInput, 'demo_x')).rejects.toThrow(
+    await expect(createBooking(bookingInput)).rejects.toThrow(
       'Ya existe una reserva confirmada o activa en ese horario para esta cancha.'
     );
     expect(saveMock).not.toHaveBeenCalled();
@@ -523,10 +531,11 @@ describe('createBooking - ocupación y ámbito', () => {
   });
 
   it('asigna bookingScope "demo:<demoSessionId>" en Preview', async () => {
+    getCurrentUserMock.mockResolvedValue({ role: 'preview', demoSessionId: 'demo_abc' });
     findOneMock.mockResolvedValue(null);
     saveMock.mockResolvedValue({ _id: 'b1' });
 
-    await createBooking(bookingInput, 'demo_abc');
+    await createBooking(bookingInput);
 
     const arg = bookingCtor.mock.calls[0][0] as Record<string, unknown>;
     expect(arg.bookingScope).toBe('demo:demo_abc');
@@ -536,8 +545,10 @@ describe('createBooking - ocupación y ámbito', () => {
     findOneMock.mockResolvedValue(null);
     saveMock.mockResolvedValue({ _id: 'b1' });
 
-    await createBooking(bookingInput, 'demo_a');
-    await createBooking(bookingInput, 'demo_b');
+    getCurrentUserMock.mockResolvedValueOnce({ role: 'preview', demoSessionId: 'demo_a' });
+    await createBooking(bookingInput);
+    getCurrentUserMock.mockResolvedValueOnce({ role: 'preview', demoSessionId: 'demo_b' });
+    await createBooking(bookingInput);
 
     const scopes = bookingCtor.mock.calls.map(
       ([data]) => (data as Record<string, unknown>).bookingScope
@@ -655,12 +666,13 @@ describe('updateBooking - ocupación y ámbito', () => {
   });
 
   it('determina el ámbito cuando la reserva no lo tiene', async () => {
+    getCurrentUserMock.mockResolvedValue({ role: 'preview', demoSessionId: 'demo_z' });
     findOneMock
       .mockResolvedValueOnce({ ...existingBookingDoc, bookingScope: undefined })
       .mockResolvedValueOnce(null);
     findOneAndUpdateMock.mockReturnValue(updateChain({ ...existingBookingDoc }));
 
-    await updateBooking('b1', bookingInput, 'demo_z');
+    await updateBooking('b1', bookingInput);
 
     expect(findOneAndUpdateMock).toHaveBeenCalledWith(
       { _id: 'b1', demoSessionId: 'demo_z' },
@@ -670,6 +682,24 @@ describe('updateBooking - ocupación y ámbito', () => {
           occupiedSlots: ['10:00'],
         }),
       },
+      { new: true, runValidators: true }
+    );
+  });
+
+  it('actualizar con customerId null aplica $unset para desvincular', async () => {
+    getCurrentUserMock.mockResolvedValue({ role: 'admin' });
+    findOneMock
+      .mockResolvedValueOnce(existingBookingDoc)
+      .mockResolvedValueOnce(null);
+    findOneAndUpdateMock.mockReturnValue(updateChain({ ...existingBookingDoc }));
+
+    await updateBooking('b1', { ...bookingInput, customerId: null });
+
+    expect(findOneAndUpdateMock).toHaveBeenCalledWith(
+      { _id: 'b1', demoSessionId: { $exists: false }, isDemoSeed: { $ne: true } },
+      expect.objectContaining({
+        $unset: { customerId: '' },
+      }),
       { new: true, runValidators: true }
     );
   });

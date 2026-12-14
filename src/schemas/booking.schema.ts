@@ -52,6 +52,7 @@ export const bookingSchema = z
     customerId: z
       .string()
       .regex(/^[0-9a-fA-F]{24}$/, "ID de cliente inválido")
+      .nullable()
       .optional(),
   })
   .refine((data) => data.depositAmount <= data.totalPrice, {

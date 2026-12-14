@@ -637,17 +637,25 @@ export async function updateBooking(
     bookingScope,
   };
 
+  const updateOps: {
+    $set: Record<string, unknown>;
+    $unset?: Record<string, string>;
+  } = {
+    $set: updateData,
+  };
+
+  if (data.customerId !== undefined) {
+    if (data.customerId === null) {
+      updateOps.$unset = { customerId: "" };
+    } else {
+      updateOps.$set.customerId = new Types.ObjectId(data.customerId);
+    }
+  }
+
   const updatedBooking = await translateOccupancyError(() =>
     Booking.findOneAndUpdate(
       lookupFilter,
-      {
-        $set: {
-          ...updateData,
-          ...(data.customerId && {
-            customerId: new Types.ObjectId(data.customerId),
-          }),
-        },
-      },
+      updateOps,
       { new: true, runValidators: true },
     ).populate("court", "name type pricePerHour"),
   );

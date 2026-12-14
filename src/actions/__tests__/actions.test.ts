@@ -195,8 +195,7 @@ describe('bookingActions', () => {
     const result = await createBookingAction(validBookingInput);
 
     expect(createBookingMock).toHaveBeenCalledWith(
-      expect.objectContaining({ date: '2026-11-28' }),
-      'demo_x'
+      expect.objectContaining({ date: '2026-11-28' })
     );
     expect(revalidatePathMock).toHaveBeenCalledWith('/admin/agenda');
     expect(result).toEqual({ success: true, data: { _id: 'b1' } });
@@ -240,7 +239,7 @@ describe('bookingActions', () => {
 
     await createBookingAction(validBookingInput);
 
-    expect(createBookingMock).toHaveBeenCalledWith(expect.any(Object), undefined);
+    expect(createBookingMock).toHaveBeenCalledWith(expect.any(Object));
   });
 
   it('updateBookingStatusAction pasa undefined para staff', async () => {

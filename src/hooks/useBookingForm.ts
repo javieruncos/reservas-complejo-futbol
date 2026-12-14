@@ -20,6 +20,7 @@ export default function useBookingForm({ initialCourtId }: UseBookingFormOptions
   const [newEndTime, setNewEndTime] = useState("19:00");
   const [newClientName, setNewClientName] = useState("");
   const [newClientPhone, setNewClientPhone] = useState("");
+  const [newCustomerId, setNewCustomerId] = useState<string | null>(null);
   const [newTotalPrice, setNewTotalPrice] = useState("38000");
   const [newDepositAmount, setNewDepositAmount] = useState("0");
   const [newPaymentStatus, setNewPaymentStatus] = useState<PaymentStatus>("pending");
@@ -35,6 +36,7 @@ export default function useBookingForm({ initialCourtId }: UseBookingFormOptions
     if (price) setNewTotalPrice(String(price));
     setNewClientName("");
     setNewClientPhone("");
+    setNewCustomerId(null);
     setNewDepositAmount("0");
     setNewPaymentStatus("pending");
     setNewNotes("");
@@ -49,6 +51,7 @@ export default function useBookingForm({ initialCourtId }: UseBookingFormOptions
     setNewEndTime(booking.endTime);
     setNewClientName(booking.clientName);
     setNewClientPhone(booking.clientPhone);
+    setNewCustomerId(booking.customerId || null);
     setNewTotalPrice(String(booking.totalPrice));
     setNewDepositAmount(String(booking.depositAmount || 0));
     setNewPaymentStatus(booking.paymentStatus || "pending");
@@ -60,6 +63,7 @@ export default function useBookingForm({ initialCourtId }: UseBookingFormOptions
     setEditingBookingId(null);
     setNewClientName("");
     setNewClientPhone("");
+    setNewCustomerId(null);
   }
 
   function buildPayload(date: string): BookingInput {
@@ -71,6 +75,11 @@ export default function useBookingForm({ initialCourtId }: UseBookingFormOptions
       durationMinutes: Number(durationMode),
       clientName: newClientName,
       clientPhone: newClientPhone,
+      ...(editingBookingId !== null
+        ? { customerId: newCustomerId }
+        : newCustomerId
+        ? { customerId: newCustomerId }
+        : {}),
       totalPrice: Number(newTotalPrice),
       depositAmount: Number(newDepositAmount),
       paymentStatus: newPaymentStatus,
@@ -94,6 +103,8 @@ export default function useBookingForm({ initialCourtId }: UseBookingFormOptions
     setNewClientName,
     newClientPhone,
     setNewClientPhone,
+    newCustomerId,
+    setNewCustomerId,
     newTotalPrice,
     setNewTotalPrice,
     newDepositAmount,
