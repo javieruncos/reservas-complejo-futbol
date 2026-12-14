@@ -171,9 +171,7 @@ export async function getBookingHistory(
     .lean();
 }
 
-export async function createBooking(
-  data: BookingInput,
-): Promise<IBooking> {
+export async function createBooking(data: BookingInput): Promise<IBooking> {
   await connectDB();
 
   const user = await getCurrentUser();
@@ -519,9 +517,22 @@ export async function updateBooking(
 ): Promise<IBooking> {
   await connectDB();
 
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("No estas autenticado");
+  }
+
+  if (user.role === "preview" && !user.demoSessionId) {
+    throw new Error("La sesion de demostracion no es valida");
+  }
+
+  const effectiveDemoSessionId =
+    user.role === "preview" ? user.demoSessionId : undefined;
+
   const lookupFilter: BookingFilter = { _id: id };
-  if (demoSessionId) {
-    lookupFilter.demoSessionId = demoSessionId;
+  if (effectiveDemoSessionId) {
+    lookupFilter.demoSessionId = effectiveDemoSessionId;
   } else {
     lookupFilter.demoSessionId = { $exists: false };
     lookupFilter.isDemoSeed = { $ne: true };
@@ -532,6 +543,27 @@ export async function updateBooking(
     throw new Error(
       "No se encontró la reserva o no tenés permisos para modificarla.",
     );
+  }
+
+  if (data.customerId) {
+    const customerFilter =
+      user.role === "preview"
+        ? {
+            _id: data.customerId,
+            demoSessionId: effectiveDemoSessionId,
+          }
+        : {
+            _id: data.customerId,
+            demoSessionId: { $exists: false },
+          };
+
+    const customer = await Customer.findOne(customerFilter);
+
+    if (!customer) {
+      throw new Error(
+        "El cliente seleccionado no existe o no pertenece a tu entorno.",
+      );
+    }
   }
 
   const court = await Court.findById(data.courtId);
@@ -571,8 +603,8 @@ export async function updateBooking(
     $or: [{ startTime: { $lt: endTime }, endTime: { $gt: data.startTime } }],
   };
 
-  if (demoSessionId) {
-    conflictFilter.demoSessionId = demoSessionId;
+  if (effectiveDemoSessionId) {
+    conflictFilter.demoSessionId = effectiveDemoSessionId;
   } else {
     conflictFilter.demoSessionId = { $exists: false };
     conflictFilter.isDemoSeed = { $ne: true };
@@ -587,7 +619,7 @@ export async function updateBooking(
 
   const occupiedSlots = getOccupiedSlots(data.startTime, endTime);
   const bookingScope =
-    existingBooking.bookingScope ?? getBookingScope(demoSessionId);
+    existingBooking.bookingScope ?? getBookingScope(effectiveDemoSessionId);
 
   const updateData = {
     court: data.courtId,
@@ -608,7 +640,14 @@ export async function updateBooking(
   const updatedBooking = await translateOccupancyError(() =>
     Booking.findOneAndUpdate(
       lookupFilter,
-      { $set: updateData },
+      {
+        $set: {
+          ...updateData,
+          ...(data.customerId && {
+            customerId: new Types.ObjectId(data.customerId),
+          }),
+        },
+      },
       { new: true, runValidators: true },
     ).populate("court", "name type pricePerHour"),
   );

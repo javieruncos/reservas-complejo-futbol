@@ -162,9 +162,6 @@ export async function updateBookingAction(
     return { success: false, error: "No autorizado" };
   }
 
-  const demoSessionId =
-    user.role === "preview" ? user.demoSessionId : undefined;
-
   const result = bookingSchema.safeParse(formData);
 
   if (!result.success) {
@@ -172,7 +169,7 @@ export async function updateBookingAction(
   }
 
   try {
-    const updated = await updateBooking(id, result.data, demoSessionId);
+    const updated = await updateBooking(id, result.data);
     revalidatePath("/admin/agenda");
     return { success: true, data: JSON.parse(JSON.stringify(updated)) };
   } catch (error) {
