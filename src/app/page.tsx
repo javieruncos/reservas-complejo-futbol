@@ -59,6 +59,7 @@ export default async function Home({
       paymentStatus: b.paymentStatus,
       status: b.status,
       notes: b.notes,
+      customerId: b.customerId ? b.customerId.toString() : undefined,
     };
   });
 
