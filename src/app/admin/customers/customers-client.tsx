@@ -8,6 +8,7 @@ import {
   Contact,
   Plus,
   Edit,
+  Eye,
   ArrowLeft,
   Search,
   X,
@@ -347,13 +348,23 @@ export default function CustomersClient({
                           : "N/D"}
                       </td>
                       <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => openEditModal(customer)}
-                          className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5"
-                        >
-                          <Edit className="size-3.5" />
-                          Editar
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <Link
+                            href={`/admin/customers/${customer._id}`}
+                            aria-label={`Ver ficha de ${customer.name}`}
+                            className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+                          >
+                            <Eye className="size-3.5" />
+                            Ver ficha
+                          </Link>
+                          <button
+                            onClick={() => openEditModal(customer)}
+                            className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5"
+                          >
+                            <Edit className="size-3.5" />
+                            Editar
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
