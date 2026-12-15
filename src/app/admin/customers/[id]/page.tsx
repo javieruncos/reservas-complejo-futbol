@@ -227,7 +227,7 @@ export default async function CustomerDetailPage({
                   </span>
                   <h2
                     id="customer-profile-heading"
-                    className="text-xl font-semibold leading-snug break-words text-[#F9FAFB]"
+                    className="text-xl font-semibold leading-snug wrap-break-words text-[#F9FAFB]"
                   >
                     {customer.name}
                   </h2>
@@ -305,11 +305,11 @@ export default async function CustomerDetailPage({
                       </div>
 
                       <div className="min-w-0 justify-self-end sm:justify-self-auto">
-                        <p className="text-xs font-medium break-words text-[#F9FAFB]">
+                        <p className="text-xs font-medium wrap-break-words text-[#F9FAFB]">
                           {item.courtName}
                         </p>
                         {item.courtType && (
-                          <p className="text-[11px] capitalize break-words text-[#9CA3AF]">
+                          <p className="text-[11px] capitalize wrap-break-words text-[#9CA3AF]">
                             {item.courtType}
                           </p>
                         )}
@@ -388,11 +388,11 @@ export default async function CustomerDetailPage({
                         </p>
 
                         <div className="min-w-0">
-                          <p className="text-xs font-medium break-words text-[#F9FAFB]">
+                          <p className="text-xs font-medium wrap-break-words text-[#F9FAFB]">
                             {item.courtName}
                           </p>
                           {item.courtType && (
-                            <p className="text-[11px] capitalize break-words text-[#9CA3AF]">
+                            <p className="text-[11px] capitalize wrap-break-words text-[#9CA3AF]">
                               {item.courtType}
                             </p>
                           )}
