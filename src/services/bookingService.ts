@@ -1,4 +1,3 @@
-import { customer } from "./../models/Customer";
 import connectDB from "@/lib/db";
 import { Booking, IBooking } from "@/models/Booking";
 import { Court } from "@/models/Court";

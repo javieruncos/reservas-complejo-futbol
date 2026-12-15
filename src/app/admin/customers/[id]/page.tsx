@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Types } from "mongoose";
-import { ArrowLeft, CalendarX, Phone } from "lucide-react";
+import { ArrowLeft, CalendarClock, CalendarX, Phone } from "lucide-react";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import MobileMenuButton from "@/components/dashboard/MobileMenuButton";
 import { getCurrentUser } from "@/lib/auth";
@@ -32,7 +32,7 @@ const statusStyles: Record<BookingStatus, string> = {
 };
 
 const paymentLabels: Record<PaymentStatus, string> = {
-  pending: "Pendiente",
+  pending: "Pago pendiente",
   deposit_paid: "Seña pagada",
   fully_paid: "Pagado 100%",
 };
@@ -166,6 +166,14 @@ export default async function CustomerDetailPage({
     };
   });
 
+  const registrationDate = customer.createdAt
+    ? new Date(customer.createdAt).toLocaleDateString("es-AR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "N/D";
+
   const initials = customer.name
     ? customer.name.trim().substring(0, 2).toUpperCase()
     : "CL";
@@ -180,190 +188,236 @@ export default async function CustomerDetailPage({
       }}
       active="customers"
     >
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[#262626] bg-[#0E0E0E] px-4 sm:px-6">
-        <MobileMenuButton />
-        <Link
-          href="/admin/customers"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-medium text-[#9CA3AF] transition-colors hover:bg-[#1C1C1C] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Clientes
-        </Link>
-        <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold text-[#F9FAFB]">
-            Ficha del cliente
-          </h1>
-          <p className="hidden truncate text-xs text-[#9CA3AF] sm:block">
-            Datos de contacto del CRM
-          </p>
+      <header className="flex h-16 shrink-0 items-center border-b border-[#262626] bg-[#0E0E0E] px-4 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
+          <MobileMenuButton />
+          <Link
+            href="/admin/customers"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-medium text-[#9CA3AF] transition-colors hover:bg-[#1C1C1C] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Clientes
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-semibold text-[#F9FAFB]">
+              Ficha del cliente
+            </h1>
+            <p className="hidden truncate text-xs text-[#9CA3AF] sm:block">
+              Datos de contacto del CRM
+            </p>
+          </div>
         </div>
       </header>
 
       <main className="min-w-0 flex-1 overflow-auto p-4 sm:p-6">
-        <section className="w-full max-w-3xl">
-          <div className="rounded-xl border border-[#262626] bg-[#141414] p-6 shadow-sm">
-            <div className="flex items-center gap-4">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#333333] bg-[#1C1C1C] text-sm font-bold text-[#06B6D4]">
-                {initials}
+        <div className="mx-auto w-full max-w-6xl">
+          <section
+            aria-labelledby="customer-profile-heading"
+            className="border-b border-[#262626] pb-6"
+          >
+            <div className="flex flex-col gap-5 sm:gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+              <div className="flex min-w-0 items-start gap-4 sm:items-center">
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-full border border-[#333333] bg-[#1C1C1C] text-base font-bold text-[#06B6D4]">
+                  {initials}
+                </div>
+
+                <div className="min-w-0">
+                  <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-[#10B981]">
+                    Módulo CRM
+                  </span>
+                  <h2
+                    id="customer-profile-heading"
+                    className="text-xl font-semibold leading-snug break-words text-[#F9FAFB]"
+                  >
+                    {customer.name}
+                  </h2>
+                </div>
               </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-mono uppercase text-[#10B981] font-bold">
-                  Módulo CRM
-                </span>
-                <h2 className="truncate text-lg font-semibold text-[#F9FAFB]">
-                  {customer.name}
+
+              <dl className="grid grid-cols-1 gap-y-3 sm:grid-cols-2 sm:gap-x-10 lg:flex lg:items-center lg:gap-10">
+                <div className="min-w-0">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                    Teléfono
+                  </dt>
+                  <dd className="mt-1 flex items-start gap-1.5 font-mono text-[13px] text-[#F9FAFB]">
+                    <Phone
+                      className="mt-0.5 size-3.5 shrink-0 text-[#6B7280]"
+                      aria-hidden="true"
+                    />
+                    <span className="break-all">{customer.phone}</span>
+                  </dd>
+                </div>
+
+                <div className="min-w-0">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+                    Cliente desde
+                  </dt>
+                  <dd className="mt-1 font-mono text-[13px] text-[#9CA3AF]">
+                    {registrationDate}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          <div className="mt-6 space-y-6">
+            <section
+              aria-labelledby="upcoming-bookings-heading"
+              className="w-full overflow-hidden rounded-xl border border-[#262626] bg-[#141414]"
+            >
+              <div className="border-b border-[#262626] px-5 py-3">
+                <h2
+                  id="upcoming-bookings-heading"
+                  className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#9CA3AF] uppercase"
+                >
+                  <CalendarClock
+                    className="size-3.5 shrink-0 text-[#10B981]"
+                    aria-hidden="true"
+                  />
+                  Próximas reservas
                 </h2>
               </div>
-            </div>
 
-            <dl className="mt-6 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-[#262626] bg-[#0E0E0E] p-3">
-                <dt className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
-                  Nombre
-                </dt>
-                <dd className="mt-1 text-sm text-[#F9FAFB]">
-                  {customer.name}
-                </dd>
+              {upcomingItems.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-5 py-8 text-center sm:px-6">
+                  <CalendarX
+                    className="size-7 text-[#4B5563]"
+                    aria-hidden="true"
+                  />
+                  <p className="mt-2 text-xs text-[#9CA3AF]">
+                    No hay próximas reservas
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-[#262626]">
+                  {upcomingItems.map((item) => (
+                    <li
+                      key={item.id}
+                      className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 px-5 py-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 sm:py-3.5"
+                    >
+                      <div>
+                        <p className="font-mono text-[13px] text-[#F9FAFB]">
+                          {item.date}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#9CA3AF]">
+                          {item.timeRange}
+                        </p>
+                      </div>
+
+                      <div className="min-w-0 justify-self-end sm:justify-self-auto">
+                        <p className="text-xs font-medium break-words text-[#F9FAFB]">
+                          {item.courtName}
+                        </p>
+                        {item.courtType && (
+                          <p className="text-[11px] capitalize break-words text-[#9CA3AF]">
+                            {item.courtType}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="col-span-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:justify-end">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${statusStyles[item.status]}`}
+                        >
+                          {statusLabels[item.status]}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${paymentStyles[item.paymentStatus]}`}
+                        >
+                          {paymentLabels[item.paymentStatus]}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section
+              aria-labelledby="booking-history-heading"
+              className="w-full overflow-hidden rounded-xl border border-[#262626] bg-[#0E0E0E]"
+            >
+              <div className="border-b border-[#262626] px-5 py-3">
+                <h2
+                  id="booking-history-heading"
+                  className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase"
+                >
+                  Historial de reservas
+                </h2>
               </div>
 
-              <div className="rounded-lg border border-[#262626] bg-[#0E0E0E] p-3">
-                <dt className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
-                  Teléfono
-                </dt>
-                <dd className="mt-1 flex items-center gap-1.5 font-mono text-sm text-[#F9FAFB]">
-                  <Phone className="size-3.5 text-[#6B7280]" aria-hidden="true" />
-                  {customer.phone}
-                </dd>
-              </div>
-            </dl>
+              {historyItems.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-5 py-8 text-center sm:px-6">
+                  <CalendarX
+                    className="size-7 text-[#4B5563]"
+                    aria-hidden="true"
+                  />
+                  <p className="mt-2 text-xs text-[#9CA3AF]">
+                    Sin reservas en el historial
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="hidden grid-cols-[7rem_6.5rem_minmax(0,1fr)_auto] gap-x-4 border-b border-[#262626] px-5 py-2 text-[10px] font-semibold tracking-wider uppercase text-[#6B7280] lg:grid"
+                  >
+                    <span>Fecha</span>
+                    <span>Horario</span>
+                    <span>Cancha</span>
+                    <span className="text-right">Estado / Pago</span>
+                  </div>
+
+                  <ul className="divide-y divide-[#262626]">
+                    {historyItems.map((item) => (
+                      <li
+                        key={item.id}
+                        className="grid grid-cols-1 gap-y-2 px-5 py-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 lg:grid-cols-[7rem_6.5rem_minmax(0,1fr)_auto] lg:gap-x-4 lg:py-2.5"
+                      >
+                        <div>
+                          <p className="font-mono text-[13px] text-[#F9FAFB]">
+                            {item.date}
+                          </p>
+                          <p className="font-mono text-[11px] text-[#9CA3AF] lg:hidden">
+                            {item.timeRange}
+                          </p>
+                        </div>
+
+                        <p className="hidden font-mono text-[13px] text-[#9CA3AF] lg:block">
+                          {item.timeRange}
+                        </p>
+
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium break-words text-[#F9FAFB]">
+                            {item.courtName}
+                          </p>
+                          {item.courtType && (
+                            <p className="text-[11px] capitalize break-words text-[#9CA3AF]">
+                              {item.courtType}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:justify-end">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${statusStyles[item.status]}`}
+                          >
+                            {statusLabels[item.status]}
+                          </span>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${paymentStyles[item.paymentStatus]}`}
+                          >
+                            {paymentLabels[item.paymentStatus]}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
           </div>
-        </section>
-
-        <section
-          aria-labelledby="upcoming-bookings-heading"
-          className="mt-6 w-full max-w-3xl"
-        >
-          <h2
-            id="upcoming-bookings-heading"
-            className="mb-3 text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase"
-          >
-            Próximas reservas
-          </h2>
-
-          {upcomingItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#262626] bg-[#0E0E0E] px-6 py-10 text-center">
-              <CalendarX className="size-8 text-[#4B5563]" aria-hidden="true" />
-              <p className="mt-2 text-xs text-[#9CA3AF]">
-                No hay próximas reservas
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-[#262626] overflow-hidden rounded-lg border border-[#262626] bg-[#141414]">
-              {upcomingItems.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                >
-                  <div className="shrink-0">
-                    <p className="font-mono text-sm text-[#F9FAFB]">
-                      {item.date}
-                    </p>
-                    <p className="font-mono text-[11px] text-[#9CA3AF]">
-                      {item.timeRange}
-                    </p>
-                  </div>
-
-                  <div className="min-w-0 sm:flex-1">
-                    <p className="truncate text-xs font-medium text-[#F9FAFB]">
-                      {item.courtName}
-                    </p>
-                    {item.courtType && (
-                      <p className="truncate text-[11px] capitalize text-[#9CA3AF]">
-                        {item.courtType}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${statusStyles[item.status]}`}
-                    >
-                      {statusLabels[item.status]}
-                    </span>
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${paymentStyles[item.paymentStatus]}`}
-                    >
-                      {paymentLabels[item.paymentStatus]}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section
-          aria-labelledby="booking-history-heading"
-          className="mt-6 w-full max-w-3xl"
-        >
-          <h2
-            id="booking-history-heading"
-            className="mb-3 text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase"
-          >
-            Historial de reservas
-          </h2>
-
-          {historyItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#262626] bg-[#0E0E0E] px-6 py-10 text-center">
-              <CalendarX className="size-8 text-[#4B5563]" aria-hidden="true" />
-              <p className="mt-2 text-xs text-[#9CA3AF]">
-                Sin reservas en el historial
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-[#262626] overflow-hidden rounded-lg border border-[#262626] bg-[#141414]">
-              {historyItems.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                >
-                  <div className="shrink-0">
-                    <p className="font-mono text-sm text-[#F9FAFB]">
-                      {item.date}
-                    </p>
-                    <p className="font-mono text-[11px] text-[#9CA3AF]">
-                      {item.timeRange}
-                    </p>
-                  </div>
-
-                  <div className="min-w-0 sm:flex-1">
-                    <p className="truncate text-xs font-medium text-[#F9FAFB]">
-                      {item.courtName}
-                    </p>
-                    {item.courtType && (
-                      <p className="truncate text-[11px] capitalize text-[#9CA3AF]">
-                        {item.courtType}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${statusStyles[item.status]}`}
-                    >
-                      {statusLabels[item.status]}
-                    </span>
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${paymentStyles[item.paymentStatus]}`}
-                    >
-                      {paymentLabels[item.paymentStatus]}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        </div>
       </main>
     </DashboardShell>
   );
