@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { Booking } from '@/models/Booking';
 import { Court } from '@/models/Court';
 import { createBooking, cancelBooking } from '@/services/bookingService';
+
+vi.mock('@/lib/auth', () => ({
+  getCurrentUser: vi.fn().mockResolvedValue({ role: 'admin' }),
+}));
 
 describe('Booking - Pruebas de Integración con MongoDB Real (Unicidad y Concurrencia)', () => {
   beforeAll(async () => {
@@ -133,6 +137,8 @@ describe('Booking - Pruebas de Integración con MongoDB Real (Unicidad y Concurr
   });
 
   it('Caso D: Sesiones Preview diferentes permiten el mismo slot', async () => {
+    const { getCurrentUser } = await import('@/lib/auth');
+    vi.mocked(getCurrentUser).mockResolvedValueOnce({ userId: 'u1', email: 'a@a.com', role: 'preview', demoSessionId: 'session_A' });
     const b1 = await createBooking(
       {
         courtId: '507f1f77bcf86cd799439011',
@@ -146,10 +152,10 @@ describe('Booking - Pruebas de Integración con MongoDB Real (Unicidad y Concurr
         status: 'confirmed',
         paymentStatus: 'pending',
         depositAmount: 0,
-      },
-      'session_A'
+      }
     );
 
+    vi.mocked(getCurrentUser).mockResolvedValueOnce({ userId: 'u2', email: 'b@b.com', role: 'preview', demoSessionId: 'session_B' });
     const b2 = await createBooking(
       {
         courtId: '507f1f77bcf86cd799439011',
@@ -163,8 +169,7 @@ describe('Booking - Pruebas de Integración con MongoDB Real (Unicidad y Concurr
         status: 'confirmed',
         paymentStatus: 'pending',
         depositAmount: 0,
-      },
-      'session_B'
+      }
     );
 
     expect(b1._id).toBeDefined();

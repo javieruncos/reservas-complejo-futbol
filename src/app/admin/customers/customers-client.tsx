@@ -8,6 +8,7 @@ import {
   Contact,
   Plus,
   Edit,
+  Eye,
   ArrowLeft,
   Search,
   X,
@@ -306,7 +307,7 @@ export default function CustomersClient({
         ) : (
           <div className="rounded-xl border border-[#262626] bg-[#141414] overflow-hidden shadow-sm">
             <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
+              <table className="w-full min-w-160 text-left text-xs">
                 <thead className="bg-[#0E0E0E] text-[#6B7280] font-mono uppercase tracking-wider border-b border-[#262626]">
                   <tr>
                     <th className="px-4 sm:px-6 py-3 font-semibold">Cliente</th>
@@ -347,13 +348,23 @@ export default function CustomersClient({
                           : "N/D"}
                       </td>
                       <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => openEditModal(customer)}
-                          className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5"
-                        >
-                          <Edit className="size-3.5" />
-                          Editar
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <Link
+                            href={`/admin/customers/${customer._id}`}
+                            aria-label={`Ver ficha de ${customer.name}`}
+                            className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+                          >
+                            <Eye className="size-3.5" />
+                            Ver ficha
+                          </Link>
+                          <button
+                            onClick={() => openEditModal(customer)}
+                            className="px-3 py-1.5 rounded-md border border-[#262626] bg-[#0E0E0E] text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-[#1C1C1C] transition-colors inline-flex items-center gap-1.5"
+                          >
+                            <Edit className="size-3.5" />
+                            Editar
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

@@ -33,6 +33,7 @@ export interface Booking {
   paymentStatus: PaymentStatus;
   status: BookingStatus;
   notes?: string;
+  customerId?: string;
   createdAt?: string;
   updatedAt?: string;
 }

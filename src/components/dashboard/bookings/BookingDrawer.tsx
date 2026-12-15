@@ -1,9 +1,16 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { Calendar, Check } from "lucide-react";
+import { Calendar, Check, Loader2, Search, UserCheck, X } from "lucide-react";
 import { HOURS_SLOTS, getNextHour } from "@/lib/dashboard";
 import { bookingSchema } from "@/schemas/booking.schema";
+import { findCustomersAction } from "@/actions/customerActions";
 import type { BookingFormController } from "@/hooks/useBookingForm";
 import type { Court, PaymentStatus } from "@/types/dashboard";
+
+interface CustomerResult {
+  _id: string;
+  name: string;
+  phone: string;
+}
 
 interface BookingDrawerProps {
   form: BookingFormController;
@@ -40,6 +47,12 @@ export default function BookingDrawer({
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
+  const [customerSearchResults, setCustomerSearchResults] = useState<CustomerResult[]>([]);
+  const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
+  const [customerSearchError, setCustomerSearchError] = useState<string | null>(null);
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
+  const searchRequestIdRef = useRef(0);
   const drawerContainerRef = useRef<HTMLDivElement>(null);
   const courtSectionRef = useRef<HTMLDivElement>(null);
   const timeSectionRef = useRef<HTMLDivElement>(null);
@@ -88,7 +101,108 @@ export default function BookingDrawer({
     }
   }, [availableSlots, form]);
 
+  // Reinicia el buscador al abrir una reserva nueva o cambiar de reserva.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      searchRequestIdRef.current += 1;
+      setCustomerSearchQuery("");
+      setCustomerSearchResults([]);
+      setIsSearchingCustomers(false);
+      setCustomerSearchError(null);
+      setShowCustomerDropdown(false);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [form.editingBookingId]);
+
+  // Búsqueda de clientes con debounce de 300 ms y protección contra respuestas obsoletas.
+  useEffect(() => {
+    const query = customerSearchQuery.trim();
+    if (!query) return;
+
+    const requestId = searchRequestIdRef.current + 1;
+    searchRequestIdRef.current = requestId;
+
+    const timer = setTimeout(async () => {
+      setIsSearchingCustomers(true);
+      setShowCustomerDropdown(true);
+      setCustomerSearchError(null);
+      try {
+        const res = await findCustomersAction(query);
+        if (searchRequestIdRef.current !== requestId) return;
+        if (res.success) {
+          setCustomerSearchResults((res.data as CustomerResult[]) ?? []);
+          setCustomerSearchError(null);
+        } else {
+          setCustomerSearchResults([]);
+          setCustomerSearchError(
+            typeof res.error === "string" ? res.error : "No se pudo buscar clientes.",
+          );
+        }
+      } catch {
+        if (searchRequestIdRef.current !== requestId) return;
+        setCustomerSearchResults([]);
+        setCustomerSearchError("No se pudo buscar clientes.");
+      } finally {
+        if (searchRequestIdRef.current === requestId) {
+          setIsSearchingCustomers(false);
+        }
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [customerSearchQuery]);
+
+  const handleCustomerSearchChange = (value: string) => {
+    setCustomerSearchQuery(value);
+    if (!value.trim()) {
+      searchRequestIdRef.current += 1;
+      setCustomerSearchResults([]);
+      setIsSearchingCustomers(false);
+      setCustomerSearchError(null);
+      setShowCustomerDropdown(false);
+    }
+  };
+
+  const handleSelectCustomer = (customer: CustomerResult) => {
+    form.setNewCustomerId(customer._id);
+    form.setNewClientName(customer.name);
+    form.setNewClientPhone(customer.phone);
+    searchRequestIdRef.current += 1;
+    setCustomerSearchQuery("");
+    setCustomerSearchResults([]);
+    setIsSearchingCustomers(false);
+    setCustomerSearchError(null);
+    setShowCustomerDropdown(false);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.clientName;
+      delete next.clientPhone;
+      return next;
+    });
+  };
+
+  const handleUnlinkCustomer = () => {
+    form.setNewCustomerId(null);
+    searchRequestIdRef.current += 1;
+    setCustomerSearchQuery("");
+    setCustomerSearchResults([]);
+    setIsSearchingCustomers(false);
+    setCustomerSearchError(null);
+    setShowCustomerDropdown(false);
+  };
+
   const handleFieldChange = (fieldName: string, updater: (val: string) => void, val: string) => {
+    // Si se editó manualmente nombre o teléfono, se desvincula el cliente del CRM.
+    if (
+      (fieldName === "clientName" || fieldName === "clientPhone") &&
+      form.newCustomerId !== null
+    ) {
+      const currentValue =
+        fieldName === "clientName" ? form.newClientName : form.newClientPhone;
+      if (val !== currentValue) {
+        form.setNewCustomerId(null);
+      }
+    }
     updater(val);
     const currentPayload = {
       courtId: fieldName === 'courtId' ? val : form.newCourtId,
@@ -183,7 +297,7 @@ export default function BookingDrawer({
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end">
       <div
         ref={drawerContainerRef}
-        className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200"
+        className="w-full max-w-115 h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200"
       >
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-[#262626] pb-4">
@@ -382,6 +496,80 @@ export default function BookingDrawer({
               <label className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
                 Cliente / Capitán
               </label>
+
+              {form.newCustomerId ? (
+                <div className="rounded-md border border-[#10B981]/30 bg-[#10B981]/5 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <UserCheck className="size-4 text-[#34D399] shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#F9FAFB] truncate">{form.newClientName}</p>
+                        <p className="text-[11px] text-[#9CA3AF] font-mono truncate">{form.newClientPhone}</p>
+                      </div>
+                    </div>
+                    <span className="text-[9px] font-mono font-bold bg-[#10B981]/20 text-[#34D399] px-1.5 py-0.5 rounded shrink-0">
+                      CRM
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleUnlinkCustomer}
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#FDA4AF] hover:text-[#F43F5E] transition-colors"
+                  >
+                    <X className="size-3" />
+                    Desvincular
+                  </button>
+                </div>
+              ) : (
+                <div className="relative">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-[#6B7280]" />
+                    <input
+                      type="text"
+                      value={customerSearchQuery}
+                      onChange={(e) => handleCustomerSearchChange(e.target.value)}
+                      placeholder="Buscar cliente por nombre o teléfono..."
+                      aria-label="Buscar cliente en el CRM"
+                      className="w-full h-9 rounded-md border border-[#262626] bg-[#0E0E0E] pl-8 pr-8 text-xs text-[#F9FAFB] placeholder-[#4B5563] focus:border-[#06B6D4] focus:outline-none"
+                    />
+                    {isSearchingCustomers && (
+                      <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-[#06B6D4] animate-spin" />
+                    )}
+                  </div>
+
+                  {showCustomerDropdown && (
+                    <div className="absolute z-20 mt-1 w-full rounded-md border border-[#262626] bg-[#141414] shadow-2xl max-h-48 overflow-y-auto">
+                      {isSearchingCustomers && customerSearchResults.length === 0 ? (
+                        <p className="px-3 py-2.5 text-[11px] text-[#9CA3AF]">Buscando clientes...</p>
+                      ) : customerSearchError ? (
+                        <p className="px-3 py-2.5 text-[11px] text-[#FDA4AF]">{customerSearchError}</p>
+                      ) : customerSearchResults.length === 0 ? (
+                        <p className="px-3 py-2.5 text-[11px] text-[#9CA3AF]">Sin resultados</p>
+                      ) : (
+                        <ul className="divide-y divide-[#262626]">
+                          {customerSearchResults.map((customer) => (
+                            <li key={customer._id}>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectCustomer(customer)}
+                                className="w-full px-3 py-2 text-left hover:bg-[#1C1C1C] transition-colors"
+                              >
+                                <span className="block text-xs font-medium text-[#F9FAFB] truncate">
+                                  {customer.name}
+                                </span>
+                                <span className="block text-[11px] text-[#9CA3AF] font-mono truncate">
+                                  {customer.phone}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <input
