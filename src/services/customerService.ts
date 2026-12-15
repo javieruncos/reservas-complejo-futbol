@@ -9,6 +9,8 @@ import {
 import { string, success } from "zod";
 import { flightRouterStateSchema } from "next/dist/server/app-render/types";
 import { NormalizeError } from "next/dist/shared/lib/utils";
+import { get } from "http";
+import { Types } from "mongoose";
 
 export async function createCustomer(data: CustomerInput) {
   await connectDB();
@@ -115,4 +117,35 @@ export const updateCustomer = async (id: string, data: UpdateCustomerInput) => {
   customer.normalizedPhone = data.phone.replace(/\D/g, "");
 
   return customer.save();
+};
+
+export const getCustomerById = async (id: string) => {
+  await connectDB();
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("No estas autenticado");
+  }
+
+  if (user.role === "preview" && !user.demoSessionId) {
+    throw new Error("La sesión de demostración no es válida.");
+  }
+
+  if (!Types.ObjectId.isValid(id)) {
+  throw new Error("ID de cliente inválido.");
+}
+
+  const filter =
+    user.role === "preview"
+      ? { demoSessionId: user.demoSessionId }
+      : { demoSessionId: { $exists: false } };
+
+  const customer = await Customer.findOne({
+    _id: id,
+    ...filter,
+  });
+
+  return customer
+
+
 };

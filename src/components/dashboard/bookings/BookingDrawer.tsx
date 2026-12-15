@@ -297,7 +297,7 @@ export default function BookingDrawer({
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end">
       <div
         ref={drawerContainerRef}
-        className="w-full max-w-[460px] h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200"
+        className="w-full max-w-115 h-full bg-[#141414] border-l border-[#262626] shadow-2xl flex flex-col overflow-y-auto p-6 space-y-6 text-[#E5E2E1] animate-in slide-in-from-right duration-200"
       >
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-[#262626] pb-4">

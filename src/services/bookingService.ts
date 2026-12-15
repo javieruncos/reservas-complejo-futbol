@@ -23,6 +23,7 @@ type BookingFilter = {
   startTime?: string | { $lt: string } | { $gt: string };
   endTime?: string | { $lt: string } | { $gt: string };
   $or?: BookingFilter[];
+  customerId?: Types.ObjectId;
 };
 
 type BookingDocInput = {
@@ -51,6 +52,7 @@ const OCCUPANCY_INDEX_FIELDS = [
   "bookingScope",
   "occupiedSlots",
 ];
+
 const OCCUPANCY_INDEX_NAME = "court_1_date_1_bookingScope_1_occupiedSlots_1";
 const OCCUPANCY_CONFLICT_MESSAGE =
   "El horario seleccionado ya está ocupado. Actualizá la agenda e intentá nuevamente.";
@@ -665,4 +667,38 @@ export async function updateBooking(
   }
 
   return updatedBooking;
+}
+
+export async function getBookingsByCustomerId(
+  customerId: string,
+): Promise<IBooking[]> {
+  await connectDB();
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw new Error("No estás autenticado.");
+  }
+
+  if (user.role === "preview" && !user.demoSessionId) {
+    throw new Error("La sesión de demostración no es válida.");
+  }
+
+  if (!Types.ObjectId.isValid(customerId)) {
+    throw new Error("ID de cliente inválido.");
+  }
+
+  const filter: BookingFilter = {
+    customerId: new Types.ObjectId(customerId),
+  };
+
+  const effectiveDemoSessionId =
+    user.role === "preview" ? user.demoSessionId : undefined;
+
+  applyScopeToFilter(filter, effectiveDemoSessionId);
+
+  return Booking.find(filter)
+    .populate("court", "name type pricePerHour")
+    .sort({ date: -1, startTime: -1 })
+    .lean();
 }
